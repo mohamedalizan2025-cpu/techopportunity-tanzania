@@ -362,7 +362,8 @@ invariant("external schedule identity is owner-gated, actor-bound, and replay-re
   assert.match(discoveryWorkflow, /DISCOVERY_EXTERNAL_SCHEDULER_ACTOR/);
   assert.match(discoveryWorkflow, /scripts\/discovery\/trigger-guard\.ts/);
   assert.match(discoveryWorkflow, /steps\.trigger\.outputs\.trigger_kind/);
-  assert.match(discoveryWorkflow, /github\.event_name != 'schedule' \|\| vars\.DISCOVERY_EXTERNAL_SCHEDULER_ENABLED != 'true'/);
+  assert.match(discoveryWorkflow, /steps\.trigger\.outputs\.skip_worker != 'true'/);
+  assert.doesNotMatch(discoveryWorkflow, /if: github\.event_name != 'schedule' \|\| vars\.DISCOVERY_EXTERNAL_SCHEDULER_ENABLED != 'true'/);
   assert.doesNotMatch(discoveryWorkflow, /continue-on-error:/);
 });
 
@@ -473,7 +474,8 @@ invariant("M31 discovery and moderation fail closed at the trust-schema boundary
   assert.match(runnerSource, /qualification_rule_version/);
   assert.match(moderationActions, /Approval is paused until the owner activates the M31 trust schema/);
   assert.match(moderationActions, /reviewedOpportunityUpdate/);
-  assert.match(moderationReview, /eligibility: "tanzanians_eligible"/);
+  assert.match(moderationReview, /hasVerifiedAccessDecision\(rawEligibility\)/);
+  assert.match(moderationReview, /eligibility: eligibilityDecision/);
   assert.match(moderationReview, /decided_by/);
 });
 

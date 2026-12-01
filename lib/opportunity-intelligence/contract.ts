@@ -1,4 +1,5 @@
 import { categoryLabel } from "../category-labels";
+import type { EligibilityDecision } from "../opportunity-trust";
 import { evaluateDeadline } from "../deadline-intelligence";
 import type { MatchingInput } from "../personalization";
 import { explainMatch } from "../personalization";
@@ -31,7 +32,7 @@ export interface SanitizedOpportunityIntelligenceInput {
     geography: ReturnType<typeof geographyOf>;
     description: string;
     eligibility: {
-      decision: "unknown" | "tanzanians_eligible" | "tanzanians_not_eligible";
+      decision: EligibilityDecision;
       evidence: string | null;
     };
     deadline: {
@@ -67,7 +68,7 @@ export interface InsightItem {
 }
 
 export interface EligibilityAssessment {
-  status: "verified_for_tanzanians" | "not_eligible" | "unknown";
+  status: "verified_for_tanzanians" | "verified_for_tanzania_residents" | "not_eligible" | "unknown";
   summary: string;
   evidence: string[];
 }
@@ -247,6 +248,13 @@ function eligibilityAssessment(
   input: SanitizedOpportunityIntelligenceInput
 ): EligibilityAssessment {
   const { decision, evidence } = input.opportunity.eligibility;
+  if (decision === "tanzania_residents_eligible") {
+    return {
+      status: "verified_for_tanzania_residents",
+      summary: "The source confirms access for residents of Tanzania. Check residence, nationality and all other requirements before applying.",
+      evidence: evidence ? [evidence] : [],
+    };
+  }
   if (decision === "tanzanians_eligible") {
     return {
       status: "verified_for_tanzanians",

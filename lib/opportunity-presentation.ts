@@ -147,6 +147,9 @@ export function eligibilityPresentation(opportunity: Opportunity): {
   const evidence = trust?.eligibilityEvidence?.trim();
   if (opportunity.status === "published" && evidence && trust?.decidedBy &&
       trust.decidedAt && Number.isFinite(Date.parse(trust.decidedAt))) {
+    if (trust.eligibilityDecision === "tanzania_residents_eligible") {
+      return { label: "Tanzania resident access evidenced", evidence };
+    }
     if (trust.eligibilityDecision === "tanzanians_eligible") {
       return { label: "Tanzanian access evidenced", evidence };
     }

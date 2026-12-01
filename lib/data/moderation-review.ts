@@ -2,6 +2,7 @@ import { OPPORTUNITY_CATEGORIES, type Opportunity, type OpportunityCategory } fr
 import { TANZANIA_REGIONS } from "../tanzania-regions";
 import {
   hasConsistentDeadlineTruth,
+  hasVerifiedAccessDecision,
   isAiSearchableOpportunity,
   M31_QUALIFICATION_RULE_VERSION,
   type CountryVerification,
@@ -215,11 +216,11 @@ export function parseReviewInput(
       return { ok: false, message: "Tanzanians are not eligible — reject this record instead." };
     }
     if (
-      rawEligibility === "tanzanians_eligible" &&
+      hasVerifiedAccessDecision(rawEligibility) &&
       eligibilityEvidence !== null &&
       eligibilityEvidence.length >= 10
     ) {
-      eligibilityDecision = "tanzanians_eligible";
+      eligibilityDecision = rawEligibility as EligibilityDecision;
     } else {
       eligibilityEvidence = null;
     }
@@ -248,20 +249,20 @@ export function parseReviewInput(
     if (!relevanceEvidence || relevanceEvidence.length < 10) {
       return { ok: false, message: "Approval requires explicit technology/research relevance evidence." };
     }
-    if (rawEligibility !== "tanzanians_eligible") {
-      return { ok: false, message: "Keep this record pending or reject it until Tanzanian eligibility is verified." };
+    if (!hasVerifiedAccessDecision(rawEligibility)) {
+      return { ok: false, message: "Keep this record pending or reject it until eligibility for Tanzanian citizens or Tanzania residents is verified." };
     }
     if (!eligibilityEvidence || eligibilityEvidence.length < 10) {
-      return { ok: false, message: "Approval requires exact evidence that Tanzanians may apply." };
+      return { ok: false, message: "Approval requires exact evidence that Tanzanian citizens or Tanzania residents may apply." };
     }
-    eligibilityDecision = "tanzanians_eligible";
+    eligibilityDecision = rawEligibility as EligibilityDecision;
 
     const reviewGeography = deriveGeography({
       country,
       region,
       city,
       countryVerification,
-      eligibility: "tanzanians_eligible",
+      eligibility: eligibilityDecision,
       eligibilityEvidence,
     });
     if (reviewGeography === null) {
@@ -317,7 +318,7 @@ function hasCompleteQualificationEvidence(review: ReviewInput): boolean {
   return (
     review.relevanceDecision === "relevant" &&
     review.relevanceEvidence !== null &&
-    review.eligibilityDecision === "tanzanians_eligible" &&
+    hasVerifiedAccessDecision(review.eligibilityDecision) &&
     review.eligibilityEvidence !== null &&
     hasConsistentDeadlineTruth({
       deadline: review.deadline,

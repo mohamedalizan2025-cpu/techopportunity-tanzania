@@ -122,6 +122,7 @@ export function shouldAdmitCandidate(
 
 export type OpportunityRelevance = "relevant" | "ambiguous" | "not_relevant";
 export type TanzaniaAccessibility =
+  | "tanzania_residents_eligible"
   | "tanzanians_eligible"
   | "unknown"
   | "tanzanians_not_eligible";
@@ -227,6 +228,10 @@ const EXPLICIT_FOREIGN_LOCATION_RESTRICTION =
 
 const EXPLICIT_TANZANIA =
   /\b(?:open to|eligible (?:to|for)|applications? (?:are )?(?:open to|invited from)|for)\s+(?:all\s+)?tanzanians?\b|\btanzanian (?:citizens?|nationals?|residents?|students?|developers?|innovators?|entrepreneurs?|researchers?) (?:may|can|are eligible to)\b/i;
+
+// Explicit applicant residence requirements, never a venue or source country.
+const EXPLICIT_TANZANIA_RESIDENTS =
+  /\b(?:open to|eligible (?:to|for)|applications? (?:are )?(?:open to|invited from)|for)\s+(?:all\s+)?(?:residents? (?:of|in) tanzania|tanzanian? residents?|(?:people|applicants?|students?|developers?|researchers?|entrepreneurs?|refugees?) (?:living|residing|based) in tanzania)\b|\b(?:applicants?|candidates?|participants?)\s+must\s+(?:be\s+)?(?:residents? (?:of|in)|(?:living|residing|based) in|reside in|live in)\s+tanzania\b|\b(?:residents? (?:of|in) tanzania|tanzanian? residents?)\s+(?:may|can|are eligible to)\s+apply\b/i;
 
 const EXPLICIT_AFRICA_WIDE =
   /\b(?:open to|applications? (?:are )?(?:open to|invited from)|eligible (?:to|for)|for)\s+(?:applicants? |participants? |students? |developers? |researchers? |entrepreneurs? |women )?(?:from )?(?:all |all 54 )?african (?:countries|nationals?|citizens?|residents?|applicants?|participants?|students?|developers?|researchers?|entrepreneurs?|women)\b|\b(?:you|who) are african\b[\s\S]{0,100}\b(?:reside|resident) in an african country\b|\b(?:citizens?|nationals?|residents?|refugees?)(?:\s+or\s+(?:citizens?|nationals?|residents?|refugees?))?\s+of\s+(?:an?\s+)?african\s+(?:country|union member state)\b/i;
@@ -352,7 +357,12 @@ export function qualifyOpportunity(
   let eligibilityEvidence: string | null = null;
   const exclusion = matchedEvidence(title, [EXPLICIT_OTHER_NATIONALITY_TITLE])
     ?? matchedEvidence(body, [EXPLICIT_OTHER_NATIONALITY_BODY, EXPLICIT_FOREIGN_LOCATION_RESTRICTION]);
-  if (exclusion) {
+  const residenceInclusion = matchedEvidence(body, [EXPLICIT_TANZANIA_RESIDENTS]);
+  if (residenceInclusion && !EXPLICIT_FOREIGN_LOCATION_RESTRICTION.test(body)) {
+    tanzaniaAccessibility = "tanzania_residents_eligible";
+    // Keep nationality restrictions alongside residence evidence for human review.
+    eligibilityEvidence = [residenceInclusion, exclusion].filter(Boolean).join("; ").slice(0, 1000);
+  } else if (exclusion) {
     tanzaniaAccessibility = "tanzanians_not_eligible";
     eligibilityEvidence = exclusion;
   } else {

@@ -1,5 +1,6 @@
 import {
   hasMeaningfulDescription,
+  hasVerifiedAccessDecision,
   hasConsistentCountryTruth,
   hasConsistentDeadlineTruth,
   isAiSearchableOpportunity,
@@ -39,7 +40,7 @@ export function evaluateAiReadiness(input: AiReadinessInput): AiReadinessReport 
     { id: "canonical_evidence_complete", passed: count((item) => !item.trust?.canonicalEvidenceUrl) === 0, observed: count((item) => !item.trust?.canonicalEvidenceUrl), required: "0 missing" },
     { id: "meaningful_descriptions_complete", passed: count((item) => !hasMeaningfulDescription(item)) === 0, observed: count((item) => !hasMeaningfulDescription(item)), required: "0 missing" },
     { id: "relevance_evidence_complete", passed: count((item) => item.trust?.relevanceDecision !== "relevant" || !item.trust.relevanceEvidence) === 0, observed: count((item) => item.trust?.relevanceDecision !== "relevant" || !item.trust.relevanceEvidence), required: "0 missing" },
-    { id: "verified_eligibility_complete", passed: count((item) => item.trust?.eligibilityDecision !== "tanzanians_eligible" || !item.trust.eligibilityEvidence) === 0, observed: count((item) => item.trust?.eligibilityDecision !== "tanzanians_eligible" || !item.trust.eligibilityEvidence), required: "0 missing" },
+    { id: "verified_eligibility_complete", passed: count((item) => !hasVerifiedAccessDecision(item.trust?.eligibilityDecision) || !item.trust?.eligibilityEvidence) === 0, observed: count((item) => !hasVerifiedAccessDecision(item.trust?.eligibilityDecision) || !item.trust?.eligibilityEvidence), required: "0 missing" },
     { id: "known_deadline_evidence_complete", passed: count((item) => Boolean(item.deadline) && !item.deadlineEvidence) === 0, observed: count((item) => Boolean(item.deadline) && !item.deadlineEvidence), required: "0 missing" },
     { id: "deadline_semantics_consistent", passed: count((item) => !hasConsistentDeadlineTruth(item)) === 0, observed: count((item) => !hasConsistentDeadlineTruth(item)), required: "0 inconsistent or unspecified" },
     { id: "country_truth_consistent", passed: count((item) => !hasConsistentCountryTruth(item)) === 0, observed: count((item) => !hasConsistentCountryTruth(item)), required: "0 inconsistent" },

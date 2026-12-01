@@ -1,6 +1,7 @@
 import { deriveLifecycleState } from "./lifecycle";
 import {
   hasConsistentCountryTruth,
+  hasVerifiedAccessDecision,
   hasConsistentDeadlineTruth,
   hasMeaningfulDescription,
   isTestOrPlaceholderOpportunity,
@@ -87,7 +88,7 @@ export interface DuplicateMatch {
   sameSource: boolean;
 }
 
-export type TanzaniaAccessDecision = "unknown" | "tanzanians_eligible" | "tanzanians_not_eligible";
+export type TanzaniaAccessDecision = "unknown" | "tanzanians_eligible" | "tanzania_residents_eligible" | "tanzanians_not_eligible";
 
 export interface TanzaniaAccessEvidence {
   decision: TanzaniaAccessDecision;
@@ -331,7 +332,7 @@ export function reviewReadinessOf(
     decision: accessDecision,
     evidence: accessEvidenceRaw === "" ? null : trust?.eligibilityEvidence ?? null,
     evidenced:
-      (accessDecision === "tanzanians_eligible" || accessDecision === "tanzanians_not_eligible") &&
+      (hasVerifiedAccessDecision(accessDecision) || accessDecision === "tanzanians_not_eligible") &&
       accessEvidenceRaw !== "",
   };
   const evidencePass =

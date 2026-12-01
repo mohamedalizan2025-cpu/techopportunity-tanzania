@@ -426,6 +426,9 @@ async function fetchPublishedOpportunityCorpus(): Promise<Opportunity[]> {
     .from("opportunities")
     .select(opportunitySelect())
     .eq("status", "published")
+    // Drop old inventory before the cap; the shared lifecycle check below
+    // handles today's exact closing times and date-only end-of-day semantics.
+    .or(`deadline.is.null,deadline.gte.${new Date().toISOString().slice(0, 10)}`)
     .order("created_at", { ascending: false })
     .limit(PUBLISHED_LIST_LIMIT);
 

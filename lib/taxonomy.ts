@@ -1,4 +1,5 @@
 import type { Opportunity, OpportunityCategory } from "./types";
+import { hasVerifiedAccessDecision } from "./opportunity-trust";
 import type { CountryVerification, EligibilityDecision } from "./opportunity-trust";
 import { isCanonicalTanzaniaRegion } from "./tanzania-regions";
 
@@ -216,7 +217,7 @@ export function deriveGeography(evidence: GeographyEvidence): Geography | null {
     return "national";
   }
   // 4. Evidenced access for Tanzanians to a non-Tanzania opportunity => international.
-  if (eligibility === "tanzanians_eligible") {
+  if (hasVerifiedAccessDecision(eligibility)) {
     return "international";
   }
   // 3b. Tanzania-focused wording even alongside verified_other => national, but

@@ -248,6 +248,8 @@ export async function decideOpportunityAction(
     }
 
     revalidatePath("/moderation");
+    revalidatePath("/published-management");
+    revalidatePath(`/moderation/${rawId}`);
     revalidatePath("/");
     revalidatePath(`/opportunities/${saved.row.slug}`);
     return {

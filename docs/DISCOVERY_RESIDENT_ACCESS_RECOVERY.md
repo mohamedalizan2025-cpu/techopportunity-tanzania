@@ -1,0 +1,81 @@
+# Discovery and publication recovery
+
+The December 1, 2026 monitor report identifies missing executions, not a source
+parser failure. Its last retained successful external discovery slot was
+November 21 at 06:17 UTC, about 241 hours before evaluation. Native discovery
+was disabled by the external-scheduler repository variable. Keep the monitor's
+nonzero exit for missed runs: it is reporting a real outage.
+
+## Release order
+
+1. Apply `0025_resident_eligibility_enum.sql` and commit it before applying
+   `0026_resident_eligibility_constraint.sql`. PostgreSQL requires the new enum
+   value to be committed before use. Existing rows and evidence remain intact.
+2. Release the application and discovery workflow together. Discovery checks
+   enum availability before acquisition and reports missing migrations clearly.
+3. Dispatch `Discovery sync` manually on the released branch. New discoveries
+   remain pending until a moderator approves them.
+4. Inspect the worker's health artifact for source successes and pending inserts.
+   Approve a current opportunity with its official eligibility evidence and
+   check the homepage, public detail, and published-management dashboard.
+5. Run `node --env-file=.env.local --import tsx scripts/discovery/publication-health.ts`.
+   It reads with the public anonymous role and fails if no active approved
+   opportunities are visible. It prints counts and sample slugs, never credentials.
+6. Observe subsequent scheduled runs and the health monitor. A successful manual
+   run alone does not prove the two-hour schedule is restored.
+
+Native cron now remains enabled as recovery. A retained successful external
+worker completed in the last 30 minutes suppresses duplicate native work;
+missing, stale, failed, or zero-success evidence allows recovery. Both lanes
+retain the shared non-cancelling concurrency group and verification gates.
+GitHub cron delivery remains best-effort. Investigate the external Cloudflare
+worker separately: check scheduled invocation logs and GitHub dispatch HTTP
+status, its token validity/Actions-write access, and configured repository/ref.
+The monitor report alone cannot identify which external component failed.
+
+## Eligibility and publication
+
+`tanzanians_eligible` preserves citizenship-based evidence.
+`tanzania_residents_eligible` records explicit eligibility for people residing
+in Tanzania without asserting Tanzanian nationality. Nationality and other
+restrictions stay in the evidence for review and applicant decisions. A venue,
+source country, or the word "global" alone proves neither decision.
+
+The new resident decision passes the shared approval, geography, public
+presentation and AI trust paths. Unknown eligibility remains unknown.
+Human approval refreshes the homepage, detail, moderation record and published
+management. Expired and placeholder records stay out of active public browsing.
+The database removes old deadlines before the 500-row browse cap so old inventory
+cannot crowd current approvals out of the homepage.
+
+## Observed live baseline
+
+The public-role check during implementation returned 14 published records,
+of which five survived active public browsing. Nine were expired or placeholders.
+This is evidence that public reads work, not proof of a restored discovery schedule.
+
+On December 1, the final check returned five published rows after the date
+prefilter, of which three were active real listings; their links also appeared
+in the deployed homepage HTML. Inventory counts change as deadlines pass.
+
+## December 1 moderation recovery
+
+Completed 30 individual pending-record approvals through the authenticated staff
+review form. Each record was checked against its official source; descriptions,
+URLs, eligibility evidence, categories and unsupported deadlines were corrected
+before approval. The final nine decisions were also confirmed as `published`
+through the anonymous public API. The publication-health check then reported
+33 active opportunities (35 deadline-prefiltered rows, two excluded).
+
+Manually submitted and approved the additional local MAKISATU 2026 call:
+`7f0aed48-ff5b-4e42-9e44-c4d2caac5fbf`. Its public status was confirmed separately.
+Official source: https://makisatu.costech.or.tz/costech/makisatu/ . The current
+official portal and guidelines show the call as open without a closing date;
+the listing leaves the deadline unknown and asks applicants to confirm intake.
+The call explicitly requires Tanzanian citizenship, which must not be broadened
+to every resident merely because the programme is local.
+
+Homepage source now offers All, Local (Tanzania), and International browse links
+using the existing evidence-based geography filter. These frontend changes and
+the pipeline/resident migrations above still require release; live moderation
+decisions are already saved independently of that release.

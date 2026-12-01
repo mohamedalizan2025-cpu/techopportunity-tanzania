@@ -273,7 +273,7 @@ if (r1.ok) {
     payload.status === "published" &&
       payload.relevance_decision === "relevant" &&
       payload.eligibility === "tanzanians_eligible" &&
-      payload.qualification_rule_version === "m31-2026-09-04-v1" &&
+      payload.qualification_rule_version === "m31-2026-11-30-v2" &&
       payload.last_verified_at === decisionTime &&
       payload.decided_by === "moderator-1" &&
       payload.decided_at === decisionTime

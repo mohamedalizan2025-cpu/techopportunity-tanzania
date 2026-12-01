@@ -16,6 +16,7 @@
     "test:health": "tsx tests/discovery-health.test.ts",
     "test:scheduler": "tsx --test tests/external-scheduler.test.ts",
     "health:monitor": "tsx scripts/discovery/health-monitor.ts",
+    "health:publication": "tsx scripts/discovery/publication-health.ts",
     "m31:remediation-plan": "tsx scripts/m31/remediation.ts",
     "m31:ai-readiness": "tsx scripts/m31/ai-readiness.ts",
     "test:m31": "tsx tests/m31-data-trust.test.ts",

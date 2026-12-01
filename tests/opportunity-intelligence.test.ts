@@ -39,7 +39,7 @@ const matchingInput: MatchingInput = {
 };
 
 function opportunity(
-  eligibility: "unknown" | "tanzanians_eligible" | "tanzanians_not_eligible" = "tanzanians_eligible",
+  eligibility: "unknown" | "tanzanians_eligible" | "tanzania_residents_eligible" | "tanzanians_not_eligible" = "tanzanians_eligible",
   description = "A verified computer science and Python scholarship for early-career applicants building practical artificial intelligence projects in Tanzania."
 ): Opportunity {
   return {
@@ -148,6 +148,11 @@ test("sanitizer bounds requests and redacts direct identifiers in free text", ()
 });
 
 test("deterministic evidence and unknown eligibility are preserved exactly", () => {
+  const resident = buildDeterministicOpportunityInsight(buildSanitizedOpportunityIntelligenceInput(
+    opportunity("tanzania_residents_eligible"), matchingInput
+  ));
+  assert.equal(resident.eligibilityAssessment.status, "verified_for_tanzania_residents");
+  assert.match(resident.eligibilityAssessment.summary, /residents of Tanzania/);
   const verifiedInput = buildSanitizedOpportunityIntelligenceInput(opportunity(), matchingInput);
   const verified = buildDeterministicOpportunityInsight(verifiedInput);
   assert.equal(verified.eligibilityAssessment.status, "verified_for_tanzanians");

@@ -31,6 +31,9 @@ import {
   isApproveConfirmed,
 } from "../lib/staff-form-state";
 import type { Opportunity } from "../lib/types";
+import { applyPublicOpportunityQuery } from "../lib/data/opportunities";
+import { eligibilityPresentation } from "../lib/opportunity-presentation";
+import { isAiSearchableOpportunity } from "../lib/opportunity-trust";
 
 const NOW = new Date("2027-01-15T12:00:00.000Z");
 const ORG_ID = "33333333-3333-4333-8333-333333333333";
@@ -167,7 +170,7 @@ assert(
 check(
   "unknown eligibility keeps the existing parser refusal",
   unknownEligibility.parseMessage,
-  "Keep this record pending or reject it until Tanzanian eligibility is verified."
+  "Keep this record pending or reject it until eligibility for Tanzanian citizens or Tanzania residents is verified."
 );
 
 // 3. Evidenced ineligibility is not ready for approval.
@@ -210,7 +213,7 @@ assert(
 check(
   "eligibility evidence refusal is exact",
   noEligibilityEvidence.parseMessage,
-  "Approval requires exact evidence that Tanzanians may apply."
+  "Approval requires exact evidence that Tanzanian citizens or Tanzania residents may apply."
 );
 
 // 5. Expired deadline is not ready.
@@ -616,6 +619,31 @@ check(
   APPROVAL_READINESS_NOTE.includes("never a verdict"),
   true
 );
+
+const resident = baseRow({ trust: withTrust({
+  eligibilityDecision: "tanzania_residents_eligible",
+  eligibilityEvidence: "Applications are open to residents of Tanzania regardless of nationality.",
+}) });
+const residentForm = approvalFormDataOf(resident);
+const residentParsed = parseReviewInput(residentForm);
+check("residence evidence can be approved", residentParsed.ok, true);
+if (residentParsed.ok) {
+  check("approval preserves residence instead of asserting nationality", residentParsed.review.eligibilityDecision, "tanzania_residents_eligible");
+  const update = reviewedOpportunityUpdate(residentParsed.review, ORG_ID, NOW.toISOString(), 1);
+  const published: Opportunity = {
+    ...pendingOpportunity(),
+    status: update.status as Opportunity["status"],
+    trust: {
+      ...pendingOpportunity().trust!,
+      eligibilityDecision: residentParsed.review.eligibilityDecision,
+      eligibilityEvidence: residentParsed.review.eligibilityEvidence,
+      lastVerifiedAt: NOW.toISOString(), decidedBy: ORG_ID, decidedAt: NOW.toISOString(),
+    },
+  };
+  check("approved resident listing appears in public browse", applyPublicOpportunityQuery([published], {}, NOW).length, 1);
+  check("public resident label preserves residence distinction", eligibilityPresentation(published).label, "Tanzania resident access evidenced");
+  check("verified resident approval is usable by AI", isAiSearchableOpportunity(published, NOW), true);
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

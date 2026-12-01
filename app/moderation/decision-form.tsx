@@ -352,7 +352,7 @@ export function DecisionForm({
           defaultValue={opportunity.trust?.relevanceEvidence ?? ""}
         />
         <label className={labelClasses}>
-          Tanzanian eligibility
+          Access from Tanzania
           <select
             name="eligibility"
             defaultValue={opportunity.trust?.eligibilityDecision ?? "unknown"}
@@ -364,6 +364,7 @@ export function DecisionForm({
                 : "Unknown — approve anyway (stored as unknown)"}
             </option>
             <option value="tanzanians_eligible">Verified: Tanzanians may apply</option>
+            <option value="tanzania_residents_eligible">Verified: Tanzania residents may apply</option>
             <option value="tanzanians_not_eligible">Rejected: Tanzanians may not apply</option>
           </select>
         </label>

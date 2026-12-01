@@ -349,12 +349,12 @@ export function OpportunityFilters({
               <option value="">Any group</option>
               {GEOGRAPHY_GROUPS.map((group) => (
                 <option key={group} value={group}>
-                  {GEOGRAPHY_LABELS[group]} — {GEOGRAPHY_HINTS[group]}
+                  {group === "national" ? "Local (Tanzania)" : GEOGRAPHY_LABELS[group]} — {GEOGRAPHY_HINTS[group]}
                 </option>
               ))}
             </select>
             <p className="mt-1 text-xs text-[var(--muted)]">
-              National = within Tanzania · International = open beyond Tanzania
+              Local = within Tanzania · International = open beyond Tanzania
             </p>
           </label>
 

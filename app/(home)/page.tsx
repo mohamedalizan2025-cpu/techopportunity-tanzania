@@ -319,6 +319,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </p>
           </div>
           <div className="mt-5">
+            <nav aria-label="Opportunity location" className="mb-5 flex flex-wrap gap-2">
+              {([
+                [null, "All opportunities"],
+                ["national", "Local (Tanzania)"],
+                ["international", "International"],
+              ] as const).map(([group, label]) => (
+                <Link
+                  key={group ?? "all"}
+                  href={`${buildHref(category, sort, { q, city: null, region: null, deadline, geography: group, sector })}#opportunities`}
+                  aria-current={geography === group ? "page" : undefined}
+                  className={geography === group ? "button-primary" : "button-secondary"}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
             <OpportunityFilters
               activeCategory={category}
               activeSort={sort}
@@ -589,9 +605,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </p>
             </div>
             <div>
-              <h3 className="flex items-center gap-2 font-semibold"><UiIcon name="globe" width="18" height="18" /> Tanzanian access</h3>
+              <h3 className="flex items-center gap-2 font-semibold"><UiIcon name="globe" width="18" height="18" /> Access from Tanzania</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                Where access is evidenced, we say so. Where it is unknown,
+                For Tanzanian citizens and people living in Tanzania, where access is evidenced, we say so. Where it is unknown,
                 we say that too — a location is never treated as proof of
                 eligibility.
               </p>

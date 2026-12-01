@@ -361,7 +361,9 @@ export default async function ModerationReviewPage({ params, searchParams }: Rev
                         {accessEvidence ? "Pass" : "Check"} — Tanzania eligibility/access evidence:{" "}
                       </span>
                       <span className="text-[var(--muted)]">
-                        {accessDecision === "tanzanians_eligible"
+                        {accessDecision === "tanzania_residents_eligible"
+                          ? `Evidenced — Tanzania residents may apply: ${accessEvidence}`
+                          : accessDecision === "tanzanians_eligible"
                           ? `Evidenced — Tanzanians may apply: ${accessEvidence}`
                           : accessDecision === "tanzanians_not_eligible"
                             ? `Evidenced — Tanzanians may NOT apply: ${accessEvidence} (fast path is a reasoned rejection)`
