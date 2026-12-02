@@ -85,3 +85,23 @@ Homepage source now offers All, Local (Tanzania), and International browse links
 using the existing evidence-based geography filter. These frontend changes and
 the pipeline/resident migrations above still require release; live moderation
 decisions are already saved independently of that release.
+
+## December 2 migration verification
+
+Hosted staging remains paused and untouched. Its resume operation was declined
+because it restores the paused-state snapshot. Instead, migrations 0025 and
+0026 passed in a disposable, network-isolated PostgreSQL 17 container with
+synthetic text and enum schemas. The local verification script is
+`scripts/verification/resident-migration-local.ps1`; it verifies existing-row
+preservation, unchanged RLS, resident acceptance, invalid-value/evidence refusal,
+and atomic rollback on a forced constraint-validation failure.
+
+Applied 0025 and 0026 separately to the confirmed production project
+`jltuufukcwztugvojwjd` via its authenticated SQL editor. Both succeeded.
+Before and after, the complete opportunities-table row snapshot was identical:
+488 rows, aggregate MD5 `d3b135d5f7fd58e6f754ce04e1982ea5` (ordered JSON rows).
+The eligibility column remains text, RLS remains enabled, and the original
+eligibility-evidence constraint remains unchanged. The allowed-value constraint
+now additionally accepts `tanzania_residents_eligible`. No rows were rewritten
+or deleted. This bounded schema proof does not claim a full private-data backup
+or restore drill.
