@@ -8,9 +8,15 @@ nonzero exit for missed runs: it is reporting a real outage.
 
 ## Release order
 
-1. Apply `0025_resident_eligibility_enum.sql` and commit it before applying
+1. Inspect the target column and constraints first. Apply `0025_resident_eligibility_enum.sql` and commit it before applying
    `0026_resident_eligibility_constraint.sql`. PostgreSQL requires the new enum
    value to be committed before use. Existing rows and evidence remain intact.
+   The December 1 live preflight found a text column, not the historical enum;
+   0025 therefore does nothing on that installation. It fails for unexpected
+   column types. 0026 requires the existing named check and changes it in a
+   transaction with a bounded lock wait. The prior check permits `unknown`,
+   `tanzanians_eligible`, and `tanzanians_not_eligible`; this definition is the
+   bounded schema recovery baseline. No listing data is rewritten.
 2. Release the application and discovery workflow together. Discovery checks
    enum availability before acquisition and reports missing migrations clearly.
 3. Dispatch `Discovery sync` manually on the released branch. New discoveries

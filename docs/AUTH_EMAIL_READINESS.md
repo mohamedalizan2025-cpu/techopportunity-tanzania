@@ -11,7 +11,17 @@ Owner-completed infrastructure (DO NOT REPEAT):
 - Canonical domain `techopportunity.tech` live with HTTPS
 - PR #3 contains exact Confirm signup and Reset password templates (below)
 
-Remaining: live Supabase dashboard template application + acceptance test.
+Remaining: delivery diagnosis and live mailbox acceptance test. The December 1
+dashboard inspection confirmed custom SMTP with `smtp.resend.com:465`, the
+intended sender, and a verified Resend sender domain. The signup template is
+already present with the branded token-hash callback. Resend showed no messages
+or request logs in its last-15-day view. Those observations do not establish
+successful mail delivery. Do not reconfigure credentials based on this document.
+
+The release now returns an unavailable response when Supabase reports a reset
+or confirmation-resend delivery failure, instead of silently returning success.
+Unknown-account responses remain generic. A mailbox controlled by the owner is
+required to complete signup, resend and reset acceptance testing.
 
 ## What this branch contains
 
