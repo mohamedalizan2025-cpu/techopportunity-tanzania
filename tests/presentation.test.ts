@@ -237,8 +237,8 @@ assert(
     fallback.photo.licenseUrl.startsWith("https://")
 );
 assert(
-  "an organizer image does not inherit fallback photographer credits",
-  opportunityCoverFor(coverRow({ imageUrl: "https://example.org/official.jpg" })).photo === null
+  "cards use the credited subject photo even when a listing supplies a portrait",
+  opportunityCoverFor(coverRow({ imageUrl: "https://example.org/portrait.jpg" })).photo === fallback.photo
 );
 assert(
   "13 editorial cover is deterministic for the same record",
@@ -265,6 +265,7 @@ assert(
 assert(
   "16 moment categories map to moment slots",
   coverSlotFor(coverRow({ category: "hackathon" })) === "moment-hackathon" &&
+    coverSlotFor(coverRow({ category: "competition" })) === "moment-competition" &&
     coverSlotFor(coverRow({ category: "fellowship" })) === "moment-fellowship" &&
     coverSlotFor(coverRow({ category: "scholarship" })) === "moment-scholarship",
   "moment mapping broken"

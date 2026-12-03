@@ -2,7 +2,18 @@
 
 ## Opportunity card photographs, 3 December 2026
 
-Cards with no organizer image select a local photograph by category and slug. The caption identifies the image as illustrative and links to its photographer's source and reuse terms. The source page identifies the location and event depicted.
+Opportunity cards use six object photographs. Competition cards show a robot or chessboard. Computing, study and career cards draw from the laptop, keyboard and Raspberry Pi photos. Research cards can also show the MeerKAT instrument. The visible credit links to each original and its license.
+
+These four originals were retrieved from Wikimedia Commons on 3 December 2026, auto-oriented, resized to 1100 pixels wide, and encoded as WebP. Cards display a 16:9 crop. The derivatives retain the indicated licenses.
+
+| Local WebP | Original photograph and credit | Reuse terms |
+| --- | --- | --- |
+| `robotics-mission.webp` | [LEGO Mindstorms EV3 Robot, Javier Leiva](https://commons.wikimedia.org/wiki/File:Lego_Mindstorms_EV3_Robot.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `chess-strategy.webp` | [ChessStartingPosition, Jud McCranie (Bubba73 at English Wikipedia)](https://commons.wikimedia.org/wiki/File:ChessStartingPosition.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `thinkpad-laptop.webp` | [ThinkPad Carbon X1, TAKA@P.P.R.S](https://commons.wikimedia.org/wiki/File:ThinkPad_Carbon_X1.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `mechanical-keyboard.webp` | [Computer keyboard rainbow, Kurt Kaiser](https://commons.wikimedia.org/wiki/File:Computer_keyboard_rainbow.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+### Earlier cover collection
 
 The five originals below were downloaded from Wikimedia Commons on 3 December 2026, oriented, resized to 1000 pixels wide and encoded as WebP. Cards crop the photographs to 16:9. Each derivative carries the license listed for its source. The sixth cover is the existing public-domain campus exterior documented below.
 
