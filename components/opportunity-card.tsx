@@ -39,9 +39,7 @@ export function OpportunityCard({
 
   return (
     <article className="opportunity-card group">
-      <div className="opportunity-card-cover relative aspect-video overflow-hidden rounded-t-lg bg-[var(--surface)]" aria-hidden="true">
-        <OpportunityCover opportunity={opportunity} />
-      </div>
+      <OpportunityCover opportunity={opportunity} />
       <div className="p-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
           {categoryLabel(opportunity.category)}
