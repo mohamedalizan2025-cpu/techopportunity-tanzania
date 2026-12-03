@@ -249,7 +249,7 @@ assert(
   "14 editorial set produces visual variety across records",
   new Set([
     coverAssetFor(coverRow({ slug: "alpha" })),
-    coverAssetFor(coverRow({ slug: "beta" })),
+    coverAssetFor(coverRow({ slug: "beta", category: "hackathon" })),
     coverAssetFor(coverRow({ slug: "gamma", category: "internship" })),
     coverAssetFor(coverRow({ slug: "delta", category: "research-call" })),
   ]).size >= 3
@@ -261,6 +261,26 @@ assert(
 );
 
 // --- cover registry: filled photo-first architecture -------------------------
+
+const categoryPhotos = [
+  ["hackathon", "24-hour Hackathon", "hackathon-code"],
+  ["internship", "Graduate Internship", "office-workstation"],
+  ["conference", "Developer Summit", "conference-stage"],
+  ["competition", "Youth International Math Olympiad", "mathematics-blackboard"],
+  ["competition", "Annual Innovation Prize", "competition-trophies"],
+  ["competition", "Youth Robotics Challenge", "robotics-mission"],
+  ["workshop", "Electronics Workshop", "electronics-workbench"],
+  ["workshop", "Founders Bootcamp", "project-planning-board"],
+  ["grant", "Innovation Fund", "budget-workspace"],
+  ["scholarship", "Shared Scholarship", "graduation-tassel"],
+  ["fellowship", "Biomedical Research Fellowship", "microscope-lenses"],
+] as const;
+for (const [category, title, filename] of categoryPhotos) {
+  const cover = opportunityCoverFor(coverRow({ category, title }));
+  assert(`${title} shows its licensed activity photo`,
+    cover.src === `/images/editorial/${filename}.webp` && existsSync(`public${cover.src}`) &&
+    !!cover.photo.author && cover.photo.licenseUrl.startsWith("https://"));
+}
 
 assert(
   "16 moment categories map to moment slots",
