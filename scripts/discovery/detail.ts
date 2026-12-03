@@ -116,7 +116,16 @@ function deadlineEvidence(text: string): {
     "i"
   );
   const match = label.exec(text);
-  if (!match) return { deadline: null, deadlineKind: "unknown", evidence: null };
+  if (!match) {
+    const window = new RegExp(
+      `\\bapplication window\\s*[:(]?\\s*\\d{1,2}(?:\\s+${MONTH}\\.?(?:\\s+20\\d{2})?)?` +
+        `\\s*(?:[-\u2013\u2014]|to)\\s*(\\d{1,2}\\s+${MONTH}\\.?\\s+20\\d{2})\\b`, "i"
+    ).exec(text);
+    const end = window ? parseCalendarDate(window[1]) : null;
+    return end && window
+      ? { deadline: end, deadlineKind: "date", evidence: window[0] }
+      : { deadline: null, deadlineKind: "unknown", evidence: null };
+  }
   const evidence = `${match[1]}: ${match[2]}`.replace(/\s+/g, " ").trim();
   if (/^(?:Rolling|No fixed deadline)/i.test(match[2])) {
     return { deadline: null, deadlineKind: "rolling", evidence };
