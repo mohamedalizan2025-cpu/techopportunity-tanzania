@@ -1,24 +1,8 @@
 import { geographyOf, sectorOf } from "./taxonomy";
 import type { Opportunity } from "./types";
 
-/**
- * Central visual/media registry for opportunity covers.
- *
- * Resolution order for an opportunity cover:
- *  1. Official opportunity image / OG image — when stored in `imageUrl`
- *     and the URL is a safe https origin (validated at insert time).
- *  2. Official organization logo — when the attached organization has
- *     a logo URL in the organizations table (future extension).
- *  3. Category-specific fallback artwork — locally stored editorial
- *     photography under `public/images/editorial/`, keyed by
- *     geography × category. These are AI-generated editorial images
- *     with provenance recorded in `docs/VISUAL_ASSET_PROVENANCE.md`.
- *     The images are visual context, never documentary evidence.
- *
- * Rules: never scrape, hotlink, or invent provenance. Fallbacks are
- * deterministic and visually consistent across categories.
- */
-
+// Cards prefer the organizer image when supplied. Otherwise the category and
+// slug select a licensed illustrative photograph with its attribution.
 type CoverSlot =
   | "tanzania-education"
   | "tanzania-technology"
@@ -38,36 +22,60 @@ type CoverSlot =
   | "moment-research"
   | "moment-public-sector";
 
-const EDITORIAL = {
-  students: "/images/editorial/hero-students.webp",
-  zanzibar: "/images/editorial/zanzibar-students.webp",
-  technology: "/images/editorial/technology-makers.webp",
-  founders: "/images/editorial/founders-pitch.webp",
-  climate: "/images/editorial/climate-research.webp",
-  global: "/images/editorial/global-scholars.webp",
-  leadership: "/images/editorial/leadership-roundtable.webp",
-  career: "/images/editorial/career-mentorship.webp",
-  organizations: "/images/editorial/organizations-partnership.webp",
+const COMMONS = "https://commons.wikimedia.org/wiki/File:";
+const CC = "https://creativecommons.org/";
+
+const PHOTOS = {
+  lab: {
+    file: "patandi-computer-lab", subject: "Patandi school computer lab, Tanzania",
+    author: "Gidion Kubilu", source: COMMONS + "Wiki4Inclusion_Tanzania_club_members_at_Patandi_Maalum_Sec._School_Computer_lab.jpg",
+    license: "CC0", licenseUrl: CC + "publicdomain/zero/1.0/",
+  },
+  board: {
+    file: "raspberry-pi-board", subject: "Raspberry Pi 4 Model B",
+    author: "Laserlicht / Wikimedia Commons", source: COMMONS + "Raspberry_Pi_4_Model_B_-_Side.jpg",
+    license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
+  },
+  telescope: {
+    file: "meerkat-telescope", subject: "MeerKAT telescope support under construction, South Africa",
+    author: "Mike Peel (www.mikepeel.net)", source: COMMONS + "SKA_site,_South_Africa_2014_48.jpg",
+    license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
+  },
+  centre: {
+    file: "nyerere-convention-centre", subject: "Julius Nyerere International Convention Centre, Dar es Salaam",
+    author: "Prof. Chen Hualin", source: COMMONS + "Julius_Nyerere_International_Convention_Centre.jpg",
+    license: "CC BY-SA 3.0", licenseUrl: CC + "licenses/by-sa/3.0/",
+  },
+  editathon: {
+    file: "buni-editathon", subject: "Wikipedia editathon at Buni Innovation Hub, 2018",
+    author: "Jadnapac", source: COMMONS + "Wikipedia_Editathon_Tanzania_2018.jpg",
+    license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
+  },
+  campus: {
+    file: "udsm-nkrumah-exterior", subject: "Nkrumah Hall, University of Dar es Salaam",
+    author: "Alexander Landfair", source: COMMONS + "Nkrumah.JPG",
+    license: "Public domain", licenseUrl: COMMONS + "Nkrumah.JPG#Licensing",
+  },
 } as const;
 
-const SLOT_PATHS: Record<CoverSlot, readonly string[]> = {
-  "tanzania-education": [EDITORIAL.zanzibar, EDITORIAL.students],
-  "tanzania-technology": [EDITORIAL.technology, EDITORIAL.career],
-  "tanzania-leadership": [EDITORIAL.founders, EDITORIAL.leadership],
-  "africa-education": [EDITORIAL.global, EDITORIAL.zanzibar],
-  "africa-entrepreneurship": [EDITORIAL.founders, EDITORIAL.leadership],
-  "africa-technology": [EDITORIAL.technology, EDITORIAL.climate],
-  "international-education": [EDITORIAL.global, EDITORIAL.zanzibar],
-  "international-research": [EDITORIAL.climate, EDITORIAL.technology],
-  "international-career": [EDITORIAL.career, EDITORIAL.founders],
-  "international-leadership": [EDITORIAL.leadership, EDITORIAL.global],
-  "moment-hackathon": [EDITORIAL.technology, EDITORIAL.founders],
-  "moment-fellowship": [EDITORIAL.leadership, EDITORIAL.global, EDITORIAL.students],
-  "moment-internship": [EDITORIAL.career, EDITORIAL.technology],
-  "moment-scholarship": [EDITORIAL.zanzibar, EDITORIAL.global],
-  "moment-conference": [EDITORIAL.leadership, EDITORIAL.organizations],
-  "moment-research": [EDITORIAL.climate, EDITORIAL.technology],
-  "moment-public-sector": [EDITORIAL.organizations, EDITORIAL.leadership],
+const SLOT_PHOTOS: Record<CoverSlot, readonly (keyof typeof PHOTOS)[]> = {
+  "tanzania-education": ["campus", "lab"],
+  "tanzania-technology": ["lab", "board"],
+  "tanzania-leadership": ["editathon", "centre"],
+  "africa-education": ["campus", "lab"],
+  "africa-entrepreneurship": ["editathon", "centre"],
+  "africa-technology": ["board", "telescope"],
+  "international-education": ["campus", "lab"],
+  "international-research": ["telescope", "board"],
+  "international-career": ["lab", "editathon"],
+  "international-leadership": ["editathon", "centre"],
+  "moment-hackathon": ["board", "lab"],
+  "moment-fellowship": ["editathon", "campus", "centre"],
+  "moment-internship": ["lab", "board"],
+  "moment-scholarship": ["campus", "lab"],
+  "moment-conference": ["centre", "editathon"],
+  "moment-research": ["telescope", "board"],
+  "moment-public-sector": ["centre", "campus"],
 };
 
 /**
@@ -136,24 +144,20 @@ function stableIndex(value: string, length: number): number {
   return hash % length;
 }
 
-/**
- * Deterministically choose a cover image for this opportunity.
- * Priority: 1) opportunity.imageUrl, 2) category fallback.
- * Never returns null — always provides a visual.
- */
-export function coverAssetFor(
-  opportunity: CoverCandidate
-): string {
-  // 1. Official opportunity image (OG image, stored at insert time)
-  if (isSafeImageUrl(opportunity.imageUrl)) {
-    return opportunity.imageUrl!;
+export function opportunityCoverFor(opportunity: CoverCandidate) {
+  if (opportunity.imageUrl && isSafeImageUrl(opportunity.imageUrl)) {
+    return { src: opportunity.imageUrl, photo: null };
   }
-  // 2. Category-specific fallback artwork
-  const paths = SLOT_PATHS[coverSlotFor(opportunity)];
-  return paths[stableIndex(opportunity.slug ?? "", paths.length)];
+  const choices = SLOT_PHOTOS[coverSlotFor(opportunity)];
+  const photo = PHOTOS[choices[stableIndex(opportunity.slug ?? "", choices.length)]];
+  return { src: `/images/editorial/${photo.file}.webp`, photo };
+}
+
+export function coverAssetFor(opportunity: CoverCandidate): string {
+  return opportunityCoverFor(opportunity).src;
 }
 
 /** Registry slots still awaiting a local visual asset. */
 export function pendingCoverSlots(): CoverSlot[] {
-  return (Object.keys(SLOT_PATHS) as CoverSlot[]).filter((slot) => SLOT_PATHS[slot].length === 0);
+  return (Object.keys(SLOT_PHOTOS) as CoverSlot[]).filter((slot) => SLOT_PHOTOS[slot].length === 0);
 }

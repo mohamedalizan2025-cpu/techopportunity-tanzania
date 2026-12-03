@@ -427,7 +427,7 @@ nav[aria-label="Staff"] .nav-link[aria-current="page"] {
 .opportunity-card-cover {
   position: relative;
   margin: -22px -22px 0;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 10px 10px 0 0;
   background: var(--muted-surface);
@@ -547,11 +547,6 @@ nav[aria-label="Staff"] .nav-link[aria-current="page"] {
   }
   .opportunity-card-cover {
     margin: -20px -20px 0;
-  }
-  /* Civic Hybrid P0: covers are desktop-only until real photography
-     arrives; cards stay information-first on mobile. */
-  .opportunity-card-cover {
-    display: none;
   }
   .hero-title {
     max-width: 420px;

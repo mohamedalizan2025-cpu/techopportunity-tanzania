@@ -13,7 +13,8 @@ import {
   opportunityCardExcerpt,
 } from "../lib/opportunity-presentation";
 import type { Opportunity } from "../lib/types";
-import { coverAssetFor, coverSlotFor, pendingCoverSlots } from "../lib/cover-registry";
+import { coverAssetFor, coverSlotFor, opportunityCoverFor, pendingCoverSlots } from "../lib/cover-registry";
+import { existsSync } from "node:fs";
 
 let passed = 0;
 let failed = 0;
@@ -227,6 +228,18 @@ function coverRow(overrides: Partial<Opportunity> = {}): Opportunity {
 
 const coverA = coverAssetFor(coverRow());
 const coverB = coverAssetFor(coverRow());
+const fallback = opportunityCoverFor(coverRow());
+assert(
+  "card fallback has a local photo, a photographer, a source and reuse terms",
+  existsSync(`public${fallback.src}`) &&
+    !!fallback.photo?.author &&
+    fallback.photo.source.startsWith("https://") &&
+    fallback.photo.licenseUrl.startsWith("https://")
+);
+assert(
+  "an organizer image does not inherit fallback photographer credits",
+  opportunityCoverFor(coverRow({ imageUrl: "https://example.org/official.jpg" })).photo === null
+);
 assert(
   "13 editorial cover is deterministic for the same record",
   coverA === coverB,

@@ -1,8 +1,22 @@
 # Visual asset provenance
 
+## Opportunity card photographs, 3 December 2026
+
+Cards with no organizer image select a local photograph by category and slug. The caption identifies the image as illustrative and links to its photographer's source and reuse terms. The source page identifies the location and event depicted.
+
+The five originals below were downloaded from Wikimedia Commons on 3 December 2026, oriented, resized to 1000 pixels wide and encoded as WebP. Cards crop the photographs to 16:9. Each derivative carries the license listed for its source. The sixth cover is the existing public-domain campus exterior documented below.
+
+| Local WebP in `public/images/editorial/` | Photograph and creator | Reuse terms |
+| --- | --- | --- |
+| `patandi-computer-lab.webp` | [Patandi school computer lab, Gidion Kubilu](https://commons.wikimedia.org/wiki/File:Wiki4Inclusion_Tanzania_club_members_at_Patandi_Maalum_Sec._School_Computer_lab.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `raspberry-pi-board.webp` | [Raspberry Pi 4 Model B, Laserlicht / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Raspberry_Pi_4_Model_B_-_Side.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `meerkat-telescope.webp` | [MeerKAT telescope support under construction, Mike Peel (www.mikepeel.net)](https://commons.wikimedia.org/wiki/File:SKA_site,_South_Africa_2014_48.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `nyerere-convention-centre.webp` | [Julius Nyerere International Convention Centre, Prof. Chen Hualin](https://commons.wikimedia.org/wiki/File:Julius_Nyerere_International_Convention_Centre.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `buni-editathon.webp` | [Tanzania Wikipedia editathon, Jadnapac](https://commons.wikimedia.org/wiki/File:Wikipedia_Editathon_Tanzania_2018.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
 ## Active REAL photography — 2026-10-07
 
-Only the two photographs below are actively rendered. Both were retrieved
+The two campus photographs below were retrieved
 on **2026-10-07 (Africa/Dar_es_Salaam)** from the original-file links on
 their Wikimedia Commons description pages. No owned/permissioned team
 photography was supplied or found in the repository. These are archival
@@ -28,7 +42,7 @@ image and adaptations, not a claim that the application code has that license.
 The hall is a wide architectural view with incidental, small figures, not
 an identifiable-person endorsement or a testimonial. No separate model
 release is asserted. No close-up portrait, enrollment claim, or claim of
-present-day participation is made. Auth, cards, detail, AI Match and Ask
+present-day participation is made. Auth, detail, AI Match and Ask
 remain free of decorative photography. No community/customer proof is
 manufactured from these archive images.
 
@@ -39,11 +53,7 @@ used. Temporary downloads were removed after conversion/inspection.
 
 ## RETIRED AI / UNUSED inventory
 
-All nine historical files below remain on disk only for the deterministic
-registry/test contract. They have **zero active rendering callers**.
-`lib/cover-registry.ts` stays historical; active documentary photographs use
-`components/editorial-photograph.tsx` with explicit credits and no random
-assignment to opportunity cards.
+The generated files are retained as historical assets. The current card registry uses the photographs listed above.
 
 | Historical file | Status | Replacement decision |
 | --- | --- | --- |
