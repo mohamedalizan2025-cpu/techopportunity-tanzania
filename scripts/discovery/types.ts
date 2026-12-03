@@ -105,6 +105,8 @@ export interface DetailEvidence {
  * failure, extraction yield, noise rejection, duplicates and DB failure.
  */
 export interface SourceRunResult {
+  /** Registry geography describes the publisher, not applicant eligibility. */
+  sourceCountry?: string;
   sourceId: string;
   name: string;
   ok: boolean;

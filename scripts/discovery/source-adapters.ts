@@ -29,6 +29,8 @@ import type { SourceRecord } from "./types";
 export interface SourceAdapter {
   /** Human-readable adapter id, surfaced in logs/tests. */
   readonly id: string;
+  detailPath: RegExp;
+  detailContent(html: string): string | undefined;
   extract(body: string, source: Pick<SourceRecord, "base_url">): RawCandidate[];
 }
 
@@ -51,7 +53,7 @@ export function adapterKeyFor(baseUrl: string): string | null {
 
 interface ListingSpec {
   /** Detail-page href must match this against the listing origin. */
-  detailHref: (href: URL, listing: URL) => boolean;
+  detailPath: RegExp;
   minTitle: number;
   maxTitle: number;
 }
@@ -79,8 +81,8 @@ function extractListingAnchors(
       continue;
     }
     if (target.protocol !== "http:" && target.protocol !== "https:") continue;
-    if (target.host !== listing.host) continue;
-    if (!spec.detailHref(target, listing)) continue;
+    if (target.origin !== listing.origin || target.username || target.password) continue;
+    if (!spec.detailPath.test(target.pathname)) continue;
     const title = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, " "))
       .replace(/\s+/g, " ")
       .trim();
@@ -108,9 +110,11 @@ function extractListingAnchors(
  */
 const udsmAnnouncementsAdapter: SourceAdapter = {
   id: "udsm-announcements",
+  detailPath: /^\/announcement\/[^/?#]+\/?$/,
+  detailContent: (html) => html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1],
   extract(body, source) {
     return extractListingAnchors(body, source, {
-      detailHref: (href) => /^\/announcement\/[^/?#]+\/?$/.test(href.pathname),
+      detailPath: this.detailPath,
       minTitle: 16,
       maxTitle: 200,
     });
@@ -125,11 +129,11 @@ const udsmAnnouncementsAdapter: SourceAdapter = {
  */
 const nmAistEventsAdapter: SourceAdapter = {
   id: "nm-aist-events",
+  detailPath: /^\/event\/[^/?#]+\/?$/,
+  detailContent: (html) => html.match(/<div\b[^>]*\sclass=["']event-desc["'][^>]*>([\s\S]*?)<\/div>/i)?.[1],
   extract(body, source) {
     return extractListingAnchors(body, source, {
-      detailHref: (href, listing) =>
-        /^\/event\/[^/?#]+\/?$/.test(href.pathname) &&
-        href.pathname.replace(/\/+$/, "") !== listing.pathname.replace(/\/+$/, ""),
+      detailPath: this.detailPath,
       minTitle: 16,
       maxTitle: 200,
     });

@@ -1,7 +1,7 @@
 import type { DiscoverySummary, SourceRunResult } from "./types";
 
 type NumericSourceMetric = {
-  [K in keyof SourceRunResult]: SourceRunResult[K] extends number ? K : never
+  [K in keyof SourceRunResult]-?: SourceRunResult[K] extends number ? K : never
 }[keyof SourceRunResult];
 
 function sum(results: SourceRunResult[], key: NumericSourceMetric): number {

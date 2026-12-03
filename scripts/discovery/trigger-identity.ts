@@ -1,7 +1,7 @@
 import {
   DEFAULT_EXPECTED_INTERVAL_HOURS,
   DEFAULT_SCHEDULE_MINUTE,
-  scheduledSlotForObservation,
+  nominalDispatchLatency,
   triggerKindForEvent,
   type HealthHistory,
   type TriggerKind,
@@ -30,16 +30,16 @@ export interface DiscoveryTriggerResolution {
 /** Native cron is a recovery lane when external delivery stops. */
 export function shouldSkipNativeDiscovery(input: DiscoveryTriggerInput): boolean {
   if (input.event !== "schedule" || !input.externalSchedulerEnabled) return false;
-  const now = Date.parse(input.evaluatedAt ?? new Date().toISOString());
-  const intervalMs = (input.intervalHours ?? DEFAULT_EXPECTED_INTERVAL_HOURS) * 3_600_000;
-  return (input.history?.observations ?? []).some((observation) => {
-    const finished = Date.parse(observation.identity.finishedAt);
-    return observation.identity.triggerKind === "external_schedule"
+  const now = input.evaluatedAt ?? new Date().toISOString();
+  const { nominalSlot } = nominalDispatchLatency(now, input.scheduleMinute, input.intervalHours);
+  if (!nominalSlot) return false;
+  return (input.history?.observations ?? []).some((observation) =>
+    observation.identity.triggerKind === "external_schedule"
+      && observation.identity.nominalSlot === nominalSlot
       && observation.executionState === "success"
       && observation.sourcesSucceeded > 0
-      // A previous two-hour slot must not suppress recovery for this slot.
-      && finished <= now && now - finished < Math.min(intervalMs, 30 * 60_000);
-  });
+      && Date.parse(observation.identity.finishedAt) <= Date.parse(now)
+  );
 }
 
 function isCanonicalNominalSlot(
@@ -58,7 +58,8 @@ function isCanonicalNominalSlot(
 
 function slotAlreadyRetained(history: HealthHistory | undefined, nominalSlot: string): boolean {
   return (history?.observations ?? []).some(
-    (observation) => scheduledSlotForObservation(observation) === nominalSlot
+    (observation) => observation.identity.triggerKind === "external_schedule"
+      && observation.identity.nominalSlot === nominalSlot
   );
 }
 

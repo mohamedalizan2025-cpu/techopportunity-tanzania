@@ -101,6 +101,7 @@ export async function runDiscovery(): Promise<DiscoverySummary> {
     // from fetch failure, extraction failure, noise rejection and DB failure
     // after the run, from the JSON run summary alone.
     const sourceResult: SourceRunResult = {
+      sourceCountry: source.country,
       sourceId: source.id,
       name: source.name,
       ok: false,
