@@ -115,6 +115,7 @@ export interface ApprovalReadinessRow {
   deadline: string | null;
   deadlinePrecision?: Opportunity["deadlinePrecision"];
   deadlineEvidence?: string | null;
+  deadlineTimezone?: string | null;
   location?: Opportunity["location"];
   trust?: Opportunity["trust"];
   status?: Opportunity["status"];
@@ -197,10 +198,12 @@ export function approvalFormDataOf(row: ApprovalReadinessRow): FormData {
   form.set("country", row.location?.country ?? "");
   form.set("country_verification", row.trust?.countryVerification ?? "unknown");
   form.set("country_evidence", row.trust?.countryEvidence ?? "");
-  form.set("deadline", row.deadline ? row.deadline.slice(0, 10) : "");
+  const timed = row.deadlinePrecision === "date_time" && !!row.deadline;
+  form.set("deadline", (timed ? row.deadline : row.deadline?.slice(0, 10)) ?? "");
+  form.set("deadline_timezone", timed ? row.deadlineTimezone ?? "" : "");
   form.set(
     "deadline_precision",
-    row.deadline
+    timed ? "date_time" : row.deadline
       ? "date"
       : row.deadlinePrecision === "rolling"
         ? "rolling"

@@ -149,6 +149,33 @@ check(
   true
 );
 
+const timedDeadline = "2027-01-21T22:59:00+00:00";
+const timedRow = baseRow({
+  deadline: timedDeadline,
+  deadlinePrecision: "date_time",
+  deadlineTimezone: "Europe/Zurich",
+  deadlineEvidence: "21 January 2027 at 23:59 Geneva time",
+});
+for (const contract of ["minimal", "strict"] as const) {
+  const form = approvalFormDataOf(timedRow);
+  const parsed = parseReviewInput(form, contract);
+  check(`${contract} accepts an exact source deadline`, parsed.ok, true);
+  if (parsed.ok) {
+    const update = reviewedOpportunityUpdate(parsed.review, ORG_ID, NOW.toISOString(), 1);
+    check(`${contract} preserves the deadline on publication`,
+      [update.deadline, update.deadline_precision, update.deadline_timezone, update.deadline_evidence],
+      [timedDeadline, "date_time", "Europe/Zurich", timedRow.deadlineEvidence]);
+  }
+  form.set("deadline", "2027-01-21T23:59");
+  check(`${contract} rejects a time without an offset`, parseReviewInput(form, contract).ok, false);
+  form.set("deadline", "2027-01-21");
+  form.set("deadline_precision", "date");
+  const edited = parseReviewInput(form, contract);
+  check(`${contract} clears the timezone after a date-only edit`,
+    edited.ok && reviewedOpportunityUpdate(edited.review, ORG_ID, NOW.toISOString(), 1).deadline_timezone,
+    null);
+}
+
 // 2. Eligibility unknown is NEVER ready.
 const unknownEligibility = approvalReadinessOf(
   baseRow({

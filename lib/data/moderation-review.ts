@@ -36,7 +36,8 @@ export interface ReviewInput {
   countryVerification: CountryVerification;
   countryEvidence: string | null;
   deadline: string | null;
-  deadlinePrecision: "unknown" | "date" | "rolling";
+  deadlinePrecision: "unknown" | "date" | "date_time" | "rolling";
+  deadlineTimezone: string | null;
   deadlineEvidence: string | null;
   relevanceEvidence: string | null;
   relevanceDecision: RelevanceDecision;
@@ -122,22 +123,32 @@ export function parseReviewInput(
     return { ok: false, message: "The official URL must use http or https." };
   }
 
-  const deadline = normalizeDeadlineInput(field(formData, "deadline"));
+  const rawDeadline = field(formData, "deadline");
+  const rawDeadlinePrecision = field(formData, "deadline_precision");
+  const timed = rawDeadlinePrecision === "date_time";
+  if (timed && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(rawDeadline)) {
+    return { ok: false, message: "Enter the deadline date and time with Z or an explicit UTC offset." };
+  }
+  const normalizedDeadline = normalizeDeadlineInput(rawDeadline);
+  const deadline = timed && normalizedDeadline ? rawDeadline : normalizedDeadline;
+  const deadlineTimezone = timed ? field(formData, "deadline_timezone") || null : null;
+  if (deadlineTimezone && deadlineTimezone.length > 100) {
+    return { ok: false, message: "The deadline timezone must be 100 characters or fewer." };
+  }
   if (field(formData, "deadline") !== "" && deadline === null) {
     return { ok: false, message: "Deadline is not a valid date." };
   }
-  const rawDeadlinePrecision = field(formData, "deadline_precision");
   let deadlinePrecision: ReviewInput["deadlinePrecision"] =
-    rawDeadlinePrecision === "date" || rawDeadlinePrecision === "rolling"
+    rawDeadlinePrecision === "date" || rawDeadlinePrecision === "date_time" || rawDeadlinePrecision === "rolling"
       ? rawDeadlinePrecision
       : "unknown";
   let deadlineEvidence = cleanSingleLine(field(formData, "deadline_evidence"), 1000);
   if (minimal) {
-    if (deadline !== null && deadlinePrecision !== "date") deadlinePrecision = "date";
+    if (deadline !== null && deadlinePrecision !== "date" && !timed) deadlinePrecision = "date";
     if (deadline === null && deadlinePrecision === "date") deadlinePrecision = "unknown";
     if (deadline === null && deadlinePrecision === "unknown") deadlineEvidence = null;
   } else {
-    if (deadline !== null && deadlinePrecision !== "date") {
+    if (deadline !== null && deadlinePrecision !== "date" && !timed) {
       return { ok: false, message: "A known deadline must be marked as a source date." };
     }
     if (deadline === null && deadlinePrecision === "date") {
@@ -299,6 +310,7 @@ export function parseReviewInput(
       countryEvidence,
       deadline,
       deadlinePrecision,
+      deadlineTimezone,
       deadlineEvidence,
       relevanceEvidence,
       relevanceDecision,
@@ -348,6 +360,7 @@ export function reviewedOpportunityUpdate(
     country_evidence: review.countryEvidence,
     deadline: review.deadline,
     deadline_precision: review.deadlinePrecision,
+    deadline_timezone: review.deadlineTimezone,
     deadline_evidence: review.deadlineEvidence,
     relevance_decision: review.relevanceDecision,
     relevance_evidence: review.relevanceEvidence,
@@ -417,6 +430,7 @@ export function satisfiesPublishedReviewContract(
     organizationId: review.organizationId,
     deadline: review.deadline,
     deadlinePrecision: review.deadlinePrecision,
+    deadlineTimezone: review.deadlineTimezone,
     deadlineEvidence: review.deadlineEvidence,
     location:
       review.venueName !== null ||

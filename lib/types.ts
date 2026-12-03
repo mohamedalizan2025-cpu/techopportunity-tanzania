@@ -57,6 +57,7 @@ export interface Opportunity {
   description: string;
   url: string;
   deadline: string | null;
+  deadlineTimezone?: string | null;
   deadlinePrecision?: "unknown" | "date" | "date_time" | "rolling" | "unspecified";
   deadlineEvidence?: string | null;
   location: OpportunityLocation | null;
