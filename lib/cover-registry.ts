@@ -1,8 +1,7 @@
 import { geographyOf, sectorOf } from "./taxonomy";
 import type { Opportunity } from "./types";
 
-// Cards prefer the organizer image when supplied. Otherwise the category and
-// slug select a licensed illustrative photograph with its attribution.
+// Each card uses a licensed subject photograph selected by category and slug.
 type CoverSlot =
   | "tanzania-education"
   | "tanzania-technology"
@@ -14,6 +13,7 @@ type CoverSlot =
   | "international-research"
   | "international-career"
   | "international-leadership"
+  | "moment-competition"
   | "moment-hackathon"
   | "moment-fellowship"
   | "moment-internship"
@@ -26,10 +26,25 @@ const COMMONS = "https://commons.wikimedia.org/wiki/File:";
 const CC = "https://creativecommons.org/";
 
 const PHOTOS = {
-  lab: {
-    file: "patandi-computer-lab", subject: "Patandi school computer lab, Tanzania",
-    author: "Gidion Kubilu", source: COMMONS + "Wiki4Inclusion_Tanzania_club_members_at_Patandi_Maalum_Sec._School_Computer_lab.jpg",
+  laptop: {
+    file: "thinkpad-laptop", subject: "Open ThinkPad laptop",
+    author: "TAKA@P.P.R.S", source: COMMONS + "ThinkPad_Carbon_X1.jpg",
+    license: "CC BY-SA 2.0", licenseUrl: CC + "licenses/by-sa/2.0/",
+  },
+  keyboard: {
+    file: "mechanical-keyboard", subject: "Backlit mechanical keyboard",
+    author: "Kurt Kaiser", source: COMMONS + "Computer_keyboard_rainbow.jpg",
     license: "CC0", licenseUrl: CC + "publicdomain/zero/1.0/",
+  },
+  robot: {
+    file: "robotics-mission", subject: "A LEGO Mindstorms robot ready for a mission",
+    author: "Javier Leiva", source: COMMONS + "Lego_Mindstorms_EV3_Robot.jpg",
+    license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
+  },
+  chess: {
+    file: "chess-strategy", subject: "Wooden chess pieces in their starting positions",
+    author: "Jud McCranie (Bubba73 at English Wikipedia)", source: COMMONS + "ChessStartingPosition.jpg",
+    license: "CC BY-SA 3.0", licenseUrl: CC + "licenses/by-sa/3.0/",
   },
   board: {
     file: "raspberry-pi-board", subject: "Raspberry Pi 4 Model B",
@@ -41,57 +56,28 @@ const PHOTOS = {
     author: "Mike Peel (www.mikepeel.net)", source: COMMONS + "SKA_site,_South_Africa_2014_48.jpg",
     license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
   },
-  centre: {
-    file: "nyerere-convention-centre", subject: "Julius Nyerere International Convention Centre, Dar es Salaam",
-    author: "Prof. Chen Hualin", source: COMMONS + "Julius_Nyerere_International_Convention_Centre.jpg",
-    license: "CC BY-SA 3.0", licenseUrl: CC + "licenses/by-sa/3.0/",
-  },
-  editathon: {
-    file: "buni-editathon", subject: "Wikipedia editathon at Buni Innovation Hub, 2018",
-    author: "Jadnapac", source: COMMONS + "Wikipedia_Editathon_Tanzania_2018.jpg",
-    license: "CC BY-SA 4.0", licenseUrl: CC + "licenses/by-sa/4.0/",
-  },
-  campus: {
-    file: "udsm-nkrumah-exterior", subject: "Nkrumah Hall, University of Dar es Salaam",
-    author: "Alexander Landfair", source: COMMONS + "Nkrumah.JPG",
-    license: "Public domain", licenseUrl: COMMONS + "Nkrumah.JPG#Licensing",
-  },
 } as const;
 
 const SLOT_PHOTOS: Record<CoverSlot, readonly (keyof typeof PHOTOS)[]> = {
-  "tanzania-education": ["campus", "lab"],
-  "tanzania-technology": ["lab", "board"],
-  "tanzania-leadership": ["editathon", "centre"],
-  "africa-education": ["campus", "lab"],
-  "africa-entrepreneurship": ["editathon", "centre"],
-  "africa-technology": ["board", "telescope"],
-  "international-education": ["campus", "lab"],
+  "tanzania-education": ["laptop", "keyboard"],
+  "tanzania-technology": ["keyboard", "board", "robot"],
+  "tanzania-leadership": ["laptop", "chess"],
+  "africa-education": ["laptop", "keyboard"],
+  "africa-entrepreneurship": ["board", "laptop", "chess"],
+  "africa-technology": ["keyboard", "robot", "board"],
+  "international-education": ["laptop", "keyboard"],
   "international-research": ["telescope", "board"],
-  "international-career": ["lab", "editathon"],
-  "international-leadership": ["editathon", "centre"],
-  "moment-hackathon": ["board", "lab"],
-  "moment-fellowship": ["editathon", "campus", "centre"],
-  "moment-internship": ["lab", "board"],
-  "moment-scholarship": ["campus", "lab"],
-  "moment-conference": ["centre", "editathon"],
+  "international-career": ["laptop", "keyboard"],
+  "international-leadership": ["chess", "laptop"],
+  "moment-competition": ["chess", "robot"],
+  "moment-hackathon": ["robot", "keyboard", "board"],
+  "moment-fellowship": ["laptop", "keyboard", "board"],
+  "moment-internship": ["keyboard", "laptop"],
+  "moment-scholarship": ["laptop", "keyboard"],
+  "moment-conference": ["keyboard", "laptop", "robot"],
   "moment-research": ["telescope", "board"],
-  "moment-public-sector": ["centre", "campus"],
+  "moment-public-sector": ["chess", "keyboard"],
 };
-
-/**
- * Check if a URL is a safe, absolute https URL suitable for direct use.
- * This is a lightweight check; the discovery pipeline validates more
- * thoroughly at insert time.
- */
-function isSafeImageUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && parsed.hostname.length > 0;
-  } catch {
-    return false;
-  }
-}
 
 type CoverCandidate = Pick<Opportunity, "category"> & {
   slug?: string | null;
@@ -106,7 +92,8 @@ export function coverSlotFor(
   opportunity: CoverCandidate
 ): CoverSlot {
   const category = opportunity.category;
-  if (category === "hackathon" || category === "competition") return "moment-hackathon";
+  if (category === "competition") return "moment-competition";
+  if (category === "hackathon") return "moment-hackathon";
   if (category === "fellowship") return "moment-fellowship";
   if (category === "internship" || category === "jobs") return "moment-internship";
   if (category === "scholarship") return "moment-scholarship";
@@ -145,9 +132,6 @@ function stableIndex(value: string, length: number): number {
 }
 
 export function opportunityCoverFor(opportunity: CoverCandidate) {
-  if (opportunity.imageUrl && isSafeImageUrl(opportunity.imageUrl)) {
-    return { src: opportunity.imageUrl, photo: null };
-  }
   const choices = SLOT_PHOTOS[coverSlotFor(opportunity)];
   const photo = PHOTOS[choices[stableIndex(opportunity.slug ?? "", choices.length)]];
   return { src: `/images/editorial/${photo.file}.webp`, photo };

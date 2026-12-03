@@ -126,10 +126,10 @@ describe("Moderation UX - Approval readiness and publish flow", () => {
     assert(!asset.startsWith("http"));
   });
 
-  it("cards with valid imageUrl use that image", () => {
+  it("cards keep the category photograph when an organizer supplies an image", () => {
     const row = baseRow({ imageUrl: "https://example.org/og-image.jpg", slug: "test-fellowship-123" });
     const asset = coverAssetFor(row);
-    assertEqual(asset, "https://example.org/og-image.jpg");
+    assertEqual(asset, coverAssetFor({ ...row, imageUrl: null }));
   });
 
   it("cards with invalid imageUrl fall back to category artwork", () => {
