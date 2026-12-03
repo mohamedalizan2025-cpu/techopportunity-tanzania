@@ -156,6 +156,19 @@ test("forgot-password validates the address without leaking state", () => {
   assert.match(forgotSlice, /Enter a valid email address/);
 });
 
+test("reset and confirmation resend do not claim success after delivery failure", () => {
+  for (const [slice, unavailable] of [
+    [forgotSlice, "RECOVERY_UNAVAILABLE_MESSAGE"],
+    [resendSlice, "RESEND_UNAVAILABLE_MESSAGE"],
+  ]) {
+    assert.match(slice, /if \(error && error\.code !== "user_not_found"\)/);
+    assert.ok(slice.includes(`return { status: "error", message: ${unavailable} }`));
+    assert.ok(slice.indexOf('if (error && error.code !== "user_not_found")') <
+      slice.lastIndexOf('status: "success"'));
+    assert.doesNotMatch(slice, /error\.message/);
+  }
+});
+
 // Reset-password ------------------------------------------------------------
 test("reset requires matching confirmation and minimum length", () => {
   assert.match(authAction, /Passwords do not match/);

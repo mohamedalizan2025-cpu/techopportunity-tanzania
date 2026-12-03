@@ -268,7 +268,7 @@ test("new pending rows persist qualification, country and deadline truth", () =>
     eligibilityEvidence: "Open to all African nationals",
   }, "2026-09-04T00:00:00Z");
   assert.equal(row.status, "pending");
-  assert.equal(row.qualification_rule_version, "m31-2026-09-04-v1");
+  assert.equal(row.qualification_rule_version, "m31-2026-11-30-v2");
   assert.equal(row.eligibility, "tanzanians_eligible");
   assert.equal(row.country_verification, "unknown");
   assert.equal("country" in row, false);

@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadHealthHistory } from "./health-artifact";
-import { resolveDiscoveryTrigger } from "./trigger-identity";
+import { resolveDiscoveryTrigger, shouldSkipNativeDiscovery } from "./trigger-identity";
 
 const historyPath = process.env.DISCOVERY_HEALTH_HISTORY_PATH;
 const configuredScheduleMinute = Number(process.env.DISCOVERY_SCHEDULE_MINUTE);
@@ -20,6 +20,13 @@ const resolution = resolveDiscoveryTrigger({
   intervalHours: Number.isInteger(configuredIntervalHours) && configuredIntervalHours > 0
     ? configuredIntervalHours
     : undefined,
+  history: loadHealthHistory(historyPath),
+});
+const skipNative = shouldSkipNativeDiscovery({
+  event: process.env.GITHUB_EVENT_NAME ?? "local",
+  externalSchedulerEnabled: process.env.DISCOVERY_EXTERNAL_SCHEDULER_ENABLED === "true",
+  evaluatedAt: process.env.DISCOVERY_TRIGGER_EVALUATED_AT,
+  intervalHours: configuredIntervalHours > 0 ? configuredIntervalHours : undefined,
   history: loadHealthHistory(historyPath),
 });
 
@@ -42,9 +49,10 @@ if (reportPath) {
 if (resolution.accepted && process.env.GITHUB_OUTPUT) {
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `trigger_kind=${resolution.triggerKind}\nnominal_slot=${resolution.nominalSlot ?? ""}\n`,
+    `trigger_kind=${resolution.triggerKind}\nnominal_slot=${resolution.nominalSlot ?? ""}\nskip_worker=${skipNative}\n`,
     "utf8"
   );
 }
 console.log(`DISCOVERY_TRIGGER_REPORT_JSON=${JSON.stringify(report)}`);
+if (skipNative) console.log("Native recovery skipped: recent successful external discovery is retained.");
 if (!resolution.accepted) process.exitCode = 1;

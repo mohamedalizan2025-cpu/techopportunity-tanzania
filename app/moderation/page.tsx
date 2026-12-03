@@ -534,7 +534,9 @@ export default async function ModerationPage({
                   opportunity.trust?.eligibilityEvidence?.trim()
                 );
                 const eligibilityLabel =
-                  eligibilityDecision === "tanzanians_eligible"
+                  eligibilityDecision === "tanzania_residents_eligible"
+                    ? eligibilityEvidenced ? "Verified — Tanzania residents may apply" : "Resident decision without evidence"
+                    : eligibilityDecision === "tanzanians_eligible"
                     ? eligibilityEvidenced
                       ? "Verified — Tanzanians may apply"
                       : "Eligible decision without evidence"

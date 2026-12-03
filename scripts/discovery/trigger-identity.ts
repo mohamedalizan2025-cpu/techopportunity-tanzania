@@ -27,6 +27,21 @@ export interface DiscoveryTriggerResolution {
   reason: string;
 }
 
+/** Native cron is a recovery lane when external delivery stops. */
+export function shouldSkipNativeDiscovery(input: DiscoveryTriggerInput): boolean {
+  if (input.event !== "schedule" || !input.externalSchedulerEnabled) return false;
+  const now = Date.parse(input.evaluatedAt ?? new Date().toISOString());
+  const intervalMs = (input.intervalHours ?? DEFAULT_EXPECTED_INTERVAL_HOURS) * 3_600_000;
+  return (input.history?.observations ?? []).some((observation) => {
+    const finished = Date.parse(observation.identity.finishedAt);
+    return observation.identity.triggerKind === "external_schedule"
+      && observation.executionState === "success"
+      && observation.sourcesSucceeded > 0
+      // A previous two-hour slot must not suppress recovery for this slot.
+      && finished <= now && now - finished < Math.min(intervalMs, 30 * 60_000);
+  });
+}
+
 function isCanonicalNominalSlot(
   value: string,
   scheduleMinute: number,

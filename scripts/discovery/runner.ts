@@ -80,6 +80,13 @@ export async function runDiscovery(): Promise<DiscoverySummary> {
   const existingRows = await loadExistingRows(serviceClient);
   const trustSchemaAvailable = await hasM31TrustSchema(serviceClient);
   if (trustSchemaAvailable) {
+    const { error } = await serviceClient.from("opportunities").select("id")
+      .eq("eligibility", "tanzania_residents_eligible").limit(1);
+    if (error) {
+      throw new Error(`Resident eligibility schema check failed. Apply migrations 0025 and 0026 before discovery: ${error.message}`);
+    }
+  }
+  if (trustSchemaAvailable) {
     existingRows.push(...await loadExistingReferenceRows(serviceClient));
   }
   if (!trustSchemaAvailable) {

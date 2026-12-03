@@ -199,5 +199,22 @@ for (const title of stillOpen) {
   assert(`open call mentioning selection still passes: ${title.slice(0, 40)}`, q.relevance === "relevant" && shouldEnterModerationQueue(q), q.relevanceEvidence ?? "");
 }
 
+for (const description of [
+  "Applications are open to residents of Tanzania regardless of nationality.",
+  "Applicants must reside in Tanzania.",
+  "Open to refugees living in Tanzania.",
+  "Open to Tanzanian residents.",
+  "Tanzania residents may apply.",
+]) {
+  const result = qualifyOpportunity(candidate("AI Fellowship", description));
+  assert(`explicit residence access: ${description}`, result.tanzaniaAccessibility === "tanzania_residents_eligible");
+  assert("resident opportunity enters human moderation", shouldEnterModerationQueue(result));
+}
+const venueIsNotResidence = qualifyOpportunity(candidate("AI Fellowship", "The event takes place in Tanzania. Applications are open."));
+assert("Tanzania venue never implies residence eligibility", venueIsNotResidence.tanzaniaAccessibility === "unknown");
+const nationalityAndResidence = qualifyOpportunity(candidate("AI Fellowship for Kenyan students", "Applicants must reside in Tanzania."));
+assert("foreign nationals resident in Tanzania remain reviewable", nationalityAndResidence.tanzaniaAccessibility === "tanzania_residents_eligible");
+assert("nationality restrictions retained with residence evidence", /Kenyan/.test(nationalityAndResidence.eligibilityEvidence ?? ""));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed > 0 ? 1 : 0;

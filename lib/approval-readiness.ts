@@ -1,6 +1,7 @@
 import { deriveLifecycleState } from "./lifecycle";
 import {
   hasConsistentCountryTruth,
+  hasVerifiedAccessDecision,
   hasConsistentDeadlineTruth,
   hasMeaningfulDescription,
 } from "./opportunity-trust";
@@ -118,6 +119,7 @@ export interface ApprovalReadinessRow {
   trust?: Opportunity["trust"];
   status?: Opportunity["status"];
   slug?: string | null;
+  imageUrl?: Opportunity["imageUrl"];
 }
 
 /**
@@ -309,7 +311,7 @@ export function approvalReadinessOf(
     relevanceEvidence.length >= 10 && relevanceEvidence.length <= 1000;
 
   const eligibilityDecision = trust?.eligibilityDecision ?? "unknown";
-  const eligibilityPass = eligibilityDecision === "tanzanians_eligible";
+  const eligibilityPass = hasVerifiedAccessDecision(eligibilityDecision);
 
   const eligibilityEvidence = boundedEvidence(trust?.eligibilityEvidence);
   const eligibilityEvidencePass =
@@ -410,7 +412,7 @@ export function approvalReadinessOf(
       label: "Tanzanian eligibility verified",
       pass: eligibilityPass,
       detail: eligibilityPass
-        ? "Stored decision is tanzanians_eligible."
+        ? `Stored decision is ${eligibilityDecision}.`
         : eligibilityDecision === "tanzanians_not_eligible"
           ? "Stored decision says Tanzanians may not apply."
           : "Tanzanian eligibility is unknown — the Discovery source is not publication authority.",

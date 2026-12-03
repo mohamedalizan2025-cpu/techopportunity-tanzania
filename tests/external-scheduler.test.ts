@@ -7,9 +7,26 @@ import {
   nominalSlotFromScheduledTime,
 } from "../ops/discovery-scheduler/cloudflare-worker";
 import type { HealthHistory } from "../scripts/discovery/health";
-import { resolveDiscoveryTrigger } from "../scripts/discovery/trigger-identity";
+import { resolveDiscoveryTrigger, shouldSkipNativeDiscovery } from "../scripts/discovery/trigger-identity";
 
 const root = process.cwd();
+test("native recovery runs unless a recent successful external worker is retained", () => {
+  const input = {
+    event: "schedule", externalSchedulerEnabled: true,
+    evaluatedAt: "2026-11-30T12:17:00.000Z",
+  };
+  assert.equal(shouldSkipNativeDiscovery(input), false);
+  const history = (finishedAt: string, executionState = "success", sourcesSucceeded = 1) => ({
+    schemaVersion: 1,
+    observations: [{ identity: { triggerKind: "external_schedule", finishedAt }, executionState, sourcesSucceeded }],
+  }) as unknown as HealthHistory;
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z") }), true);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T09:10:00.000Z") }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T10:25:00.000Z") }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z", "failure") }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z", "success", 0) }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, event: "workflow_dispatch", history: history("2026-11-30T12:10:00.000Z") }), false);
+});
 const config = readFileSync(join(root, "ops/discovery-scheduler/wrangler.toml"), "utf8");
 const env = {
   GITHUB_TOKEN: "test-token-never-log",

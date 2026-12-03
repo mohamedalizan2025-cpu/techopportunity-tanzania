@@ -1,6 +1,6 @@
 import type { Opportunity } from "./types";
 
-export const M31_QUALIFICATION_RULE_VERSION = "m31-2026-09-04-v1";
+export const M31_QUALIFICATION_RULE_VERSION = "m31-2026-11-30-v2";
 
 export type RelevanceDecision =
   | "unreviewed"
@@ -10,6 +10,7 @@ export type RelevanceDecision =
 
 export type EligibilityDecision =
   | "unknown"
+  | "tanzania_residents_eligible"
   | "tanzanians_eligible"
   | "tanzanians_not_eligible";
 
@@ -163,7 +164,7 @@ export function isAiSearchableOpportunity(
   if (!hasMeaningfulDescription(opportunity)) return false;
   if (trust.relevanceDecision !== "relevant" || !trust.relevanceEvidence) return false;
   if (
-    trust.eligibilityDecision !== "tanzanians_eligible" ||
+    !hasVerifiedAccessDecision(trust.eligibilityDecision) ||
     !trust.eligibilityEvidence
   ) return false;
   if (!trust.qualificationRuleVersion || !trust.lastVerifiedAt) return false;
@@ -180,9 +181,15 @@ export function isAiSearchableOpportunity(
  * no matter what any model output claims.
  */
 export function hasVerifiedTanzanianAccess(opportunity: Opportunity): boolean {
-  return opportunity.trust?.eligibilityDecision === "tanzanians_eligible" &&
+  return hasVerifiedAccessDecision(opportunity.trust?.eligibilityDecision) &&
+    opportunity.trust !== undefined &&
     opportunity.trust.eligibilityEvidence !== null &&
     opportunity.trust.eligibilityEvidence.trim().length > 0;
+}
+
+/** Access for at least one audience served by the site; evidence retains restrictions. */
+export function hasVerifiedAccessDecision(decision: string | undefined): boolean {
+  return decision === "tanzanians_eligible" || decision === "tanzania_residents_eligible";
 }
 
 export type PublicQualityBand = "trusted" | "reviewable" | "excluded";

@@ -44,9 +44,8 @@ permissions:
 
 jobs:
   discover:
-    # Owner activation atomically suppresses the unreliable native cron worker;
-    # manual/push recovery and authenticated external dispatch remain available.
-    if: github.event_name != 'schedule' || vars.DISCOVERY_EXTERNAL_SCHEDULER_ENABLED != 'true'
+    # Native cron remains a recovery lane. Retained successful external runs
+    # suppress duplicate work after history is restored, not at job startup.
     runs-on: ubuntu-latest
     # Bound the job: 18 sources x 20s hop timeouts + feeds/roundups + gates
     # finish well under this; a zombie run must not occupy the schedule slot.
@@ -90,6 +89,7 @@ jobs:
       # Permanent contract: tests, typecheck, lint, boundary assertions,
       # change classification and a machine-readable exact-SHA report.
       - name: Run permanent verification gates
+        if: steps.trigger.outputs.skip_worker != 'true'
         env:
           VERIFY_BASE_SHA: ${{ github.event.before }}
         run: npm run verify
@@ -97,6 +97,7 @@ jobs:
       # Secrets are attached ONLY to this step: the quality gates above run
       # with no credentials at all.
       - name: Run discovery worker
+        if: steps.trigger.outputs.skip_worker != 'true'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}

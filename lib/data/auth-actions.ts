@@ -13,6 +13,8 @@ import {
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "Invalid email or password.",
   email_not_confirmed: "Confirm your email before signing in.",
+  email_address_not_authorized:
+    "Account email delivery is temporarily unavailable. Please contact support or try again later.",
   over_request_rate_limit:
     "Too many attempts. Please wait a moment and try again.",
   over_email_send_rate_limit:
@@ -208,6 +210,9 @@ export async function requestPasswordResetAction(
         message: "Too many attempts. Please wait a moment and try again.",
       };
     }
+    if (error && error.code !== "user_not_found") {
+      return { status: "error", message: RECOVERY_UNAVAILABLE_MESSAGE };
+    }
   } catch {
     return { status: "error", message: RECOVERY_UNAVAILABLE_MESSAGE };
   }
@@ -259,6 +264,9 @@ export async function resendConfirmationAction(
         status: "error",
         message: "Too many attempts. Please wait a moment and try again.",
       };
+    }
+    if (error && error.code !== "user_not_found") {
+      return { status: "error", message: RESEND_UNAVAILABLE_MESSAGE };
     }
   } catch {
     return { status: "error", message: RESEND_UNAVAILABLE_MESSAGE };
