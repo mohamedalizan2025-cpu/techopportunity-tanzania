@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   decideOpportunityAction,
@@ -89,6 +89,11 @@ export function DecisionForm({
   categoryOptions: ModerationCategoryOption[];
   mode?: "pending" | "published";
 }) {
+  const [deadlinePrecision, setDeadlinePrecision] = useState(
+    opportunity.deadlinePrecision === "date_time" ? "date_time" :
+      opportunity.deadline ? "date" : opportunity.deadlinePrecision === "rolling" ? "rolling" : "unknown"
+  );
+  const timed = deadlinePrecision === "date_time";
   const [state, formAction, isPending] = useActionState(
     mode === "published"
       ? rereviewPublishedOpportunityAction
@@ -303,23 +308,27 @@ export function DecisionForm({
           Deadline
         </legend>
         <TextField
-          label="Application deadline"
+          key={timed ? "instant" : "date"}
+          label={timed ? "Application deadline with UTC offset (e.g. 2027-01-21T23:59:00+01:00)" : "Application deadline"}
           name="deadline"
-          type="date"
-          defaultValue={opportunity.deadline ? opportunity.deadline.slice(0, 10) : ""}
+          type={timed ? "text" : "date"}
+          defaultValue={(timed ? opportunity.deadline : opportunity.deadline?.slice(0, 10)) ?? ""}
         />
         <label className={labelClasses}>
           Deadline precision
           <select
             name="deadline_precision"
-            defaultValue={opportunity.deadline ? "date" : opportunity.deadlinePrecision === "rolling" ? "rolling" : "unknown"}
+            value={deadlinePrecision}
+            onChange={(event) => setDeadlinePrecision(event.target.value)}
             className={`${selectClasses} mt-1.5`}
           >
             <option value="unknown">Unknown</option>
             <option value="date">Date from source</option>
+            <option value="date_time">Exact date and time from source</option>
             <option value="rolling">Rolling / no fixed deadline</option>
           </select>
         </label>
+        {timed && <TextField label="Source timezone (if given)" name="deadline_timezone" defaultValue={opportunity.deadlineTimezone ?? ""} />}
         <TextField
           label={
             mode === "published"

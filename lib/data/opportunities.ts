@@ -50,6 +50,7 @@ export interface OpportunityRow {
   url: string;
   source_url?: string | null;
   deadline: string | null;
+  deadline_timezone?: string | null;
   deadline_precision?: "unknown" | "date" | "date_time" | "rolling" | "unspecified";
   deadline_evidence?: string | null;
   venue_name: string | null;
@@ -88,6 +89,7 @@ const OPPORTUNITY_SELECT = `
   source_url,
   deadline,
   deadline_precision,
+  deadline_timezone,
   deadline_evidence,
   venue_name,
   address,
@@ -157,6 +159,7 @@ export function mapOpportunityRow(
     description: row.description,
     url: row.url,
     deadline: row.deadline,
+    deadlineTimezone: row.deadline_timezone ?? null,
     deadlinePrecision: row.deadline_precision ?? "unspecified",
     deadlineEvidence: row.deadline_evidence ?? null,
     location: hasLocation
