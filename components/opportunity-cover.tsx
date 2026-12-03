@@ -26,9 +26,9 @@ export function OpportunityCover({
       {photo && (
         <figcaption className="px-4 pt-2 text-xs leading-5 text-[var(--muted)]">
           Illustrative photo crop ·{" "}
-          <a href={photo.source} className="underline" title={photo.subject}>{photo.author}</a>
+          <a href={photo.source} className="relative z-10 underline" title={photo.subject}>{photo.author}</a>
           {" · "}
-          <a href={photo.licenseUrl} className="underline">{photo.license}</a>
+          <a href={photo.licenseUrl} className="relative z-10 underline">{photo.license}</a>
         </figcaption>
       )}
     </figure>
