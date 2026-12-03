@@ -105,3 +105,11 @@ eligibility-evidence constraint remains unchanged. The allowed-value constraint
 now additionally accepts `tanzania_residents_eligible`. No rows were rewritten
 or deleted. This bounded schema proof does not claim a full private-data backup
 or restore drill.
+
+## December 3 schedule and source recovery
+
+The last observed external dispatch before the outage was November 21 at 06:17 UTC. The original scheduler token had a November 22 expiration. Restore the existing Cloudflare Worker secret `GITHUB_TOKEN` with a GitHub fine-grained token scoped to this repository with Actions read/write. Record its next renewal date. The Worker cron is `17 */2 * * *` UTC. GitHub's native cron can run when external delivery is missing.
+
+The native fallback checks for a completed external worker in the same nominal slot. A manual or push run does not reserve an external slot. The monitor requires three recent consecutive successful Cloudflare slots for external cadence proof. A manual sync can verify worker behavior immediately.
+
+Run summaries now report local and international publisher coverage with sources attempted, successful fetches, candidates, qualified candidates and pending inserts. A completed search can have zero new inserts when calls are duplicates or fail qualification. The UDSM announcements and NM-AIST events adapters also read up to five official detail pages per source per run. Country of publication is recorded for coverage only. Applicant eligibility still comes from the listing evidence.

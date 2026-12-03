@@ -1,4 +1,5 @@
 import { acquisitionBlockReason, fetchPage } from "./fetch";
+import { findSourceAdapter } from "./source-adapters";
 import { decodeHtmlEntities } from "./normalize";
 import type {
   CandidateOpportunity,
@@ -43,17 +44,25 @@ function canonicalUrl(value: string): string {
   }
 }
 
-/**
- * The registry remains the channel boundary. Only the two measured source
- * families are enabled, and only their own direct RSS item pages qualify.
- */
+/** Fetch one detail hop from a registered listing or an approved direct feed. */
 export function supportsDetailAcquisition(
   source: Pick<SourceRecord, "name" | "base_url">,
   candidate: CandidateOpportunity
 ): boolean {
+  if (candidate.referenceKind === "evidence-document") return false;
+  if (candidate.discoveryMethod === "html") {
+    const adapter = findSourceAdapter(source);
+    if (!adapter) return false;
+    try {
+      const item = new URL(candidate.url);
+      return item.origin === new URL(source.base_url).origin && !item.username && !item.password
+        && adapter.detailPath.test(item.pathname);
+    } catch {
+      return false;
+    }
+  }
   const expectedHost = DETAIL_SOURCE_HOSTS[source.name];
   if (!expectedHost || candidate.discoveryMethod !== "rss") return false;
-  if (candidate.referenceKind === "evidence-document") return false;
   return canonicalHost(source.base_url) === expectedHost
     && canonicalHost(candidate.url) === expectedHost;
 }
@@ -141,7 +150,7 @@ function parseCalendarDate(value: string): string | null {
 function explicitApplicationUrl(articleHtml: string, baseUrl: string): string | null {
   for (const match of articleHtml.matchAll(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
     const label = plainText(match[2]);
-    if (!/^(?:click here to apply|apply now|apply today|register(?: now)?|application form|submit (?:an? )?application)\b/i.test(label)) continue;
+    if (!/^(?:click here to apply|apply now|apply today|register(?: now)?|application form|for paper submission click here|submit (?:your |an? )?(?:application|abstract|paper))\b/i.test(label)) continue;
     try {
       const url = new URL(match[1], baseUrl).toString();
       if (acquisitionBlockReason(url) === null) return url;
@@ -226,7 +235,12 @@ export function createBoundedDetailAcquirer(
       metrics.fetches += 1;
       acquisition = fetcher(candidate.url)
         .then((html) => {
-          const detail = extractDetailEvidence(html, candidate.url);
+          const adapter = findSourceAdapter(source);
+          const content = adapter ? adapter.detailContent(html) : html;
+          if (!content?.trim()) throw new Error("Opportunity detail content was missing.");
+          const detail = extractDetailEvidence(content, candidate.url);
+          // A heading inside a university notice can name only one section of the call.
+          if (adapter) detail.canonicalTitle = null;
           metrics.succeeded += 1;
           if (detail.deadlineEvidence) metrics.deadlineFound += 1;
           if (detail.eligibilityEvidence) metrics.eligibilityFound += 1;

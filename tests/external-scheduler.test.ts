@@ -10,22 +10,21 @@ import type { HealthHistory } from "../scripts/discovery/health";
 import { resolveDiscoveryTrigger, shouldSkipNativeDiscovery } from "../scripts/discovery/trigger-identity";
 
 const root = process.cwd();
-test("native recovery runs unless a recent successful external worker is retained", () => {
-  const input = {
-    event: "schedule", externalSchedulerEnabled: true,
-    evaluatedAt: "2026-11-30T12:17:00.000Z",
-  };
-  assert.equal(shouldSkipNativeDiscovery(input), false);
-  const history = (finishedAt: string, executionState = "success", sourcesSucceeded = 1) => ({
+test("native recovery skips only a successful external run for the same two-hour slot", () => {
+  const slot = "2026-11-30T12:17:00.000Z";
+  const input = { event: "schedule", externalSchedulerEnabled: true, evaluatedAt: "2026-11-30T13:45:00.000Z" };
+  const history = (nominalSlot: string, finishedAt: string, executionState = "success", sourcesSucceeded = 1) => ({
     schemaVersion: 1,
-    observations: [{ identity: { triggerKind: "external_schedule", finishedAt }, executionState, sourcesSucceeded }],
+    observations: [{ identity: { triggerKind: "external_schedule", nominalSlot, finishedAt }, executionState, sourcesSucceeded }],
   }) as unknown as HealthHistory;
-  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z") }), true);
-  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T09:10:00.000Z") }), false);
-  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T10:25:00.000Z") }), false);
-  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z", "failure") }), false);
-  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history("2026-11-30T12:10:00.000Z", "success", 0) }), false);
-  assert.equal(shouldSkipNativeDiscovery({ ...input, event: "workflow_dispatch", history: history("2026-11-30T12:10:00.000Z") }), false);
+  assert.equal(shouldSkipNativeDiscovery(input), false);
+  const completed = history(slot, "2026-11-30T12:21:00.000Z");
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: completed }), true);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, evaluatedAt: "2026-11-30T14:17:00Z",
+    history: history(slot, "2026-11-30T14:09:00Z") }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history(slot, input.evaluatedAt, "failure") }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, history: history(slot, input.evaluatedAt, "success", 0) }), false);
+  assert.equal(shouldSkipNativeDiscovery({ ...input, event: "workflow_dispatch", history: completed }), false);
 });
 const config = readFileSync(join(root, "ops/discovery-scheduler/wrangler.toml"), "utf8");
 const env = {
@@ -135,6 +134,18 @@ test("external identity requires owner enablement, exact actor, fresh slot, and 
       },
     }],
   } as unknown as HealthHistory;
+  for (const [event, triggerKind] of [["push", "push"], ["schedule", "scheduled"], ["workflow_dispatch", "manual"]]) {
+    const otherHistory = {
+      schemaVersion: 1,
+      observations: [{ identity: { event, triggerKind, startedAt: "2026-09-23T10:18:00.000Z" } }],
+    } as unknown as HealthHistory;
+    assert.equal(resolveDiscoveryTrigger({
+      event: "workflow_dispatch", requestedKind: "external_schedule", actor: "scheduler",
+      allowedExternalActor: "scheduler", externalSchedulerEnabled: true,
+      nominalSlot: "2026-09-23T10:17:00.000Z", evaluatedAt: "2026-09-23T10:19:00.000Z",
+      history: otherHistory,
+    }).accepted, true);
+  }
   const replay = resolveDiscoveryTrigger({
     event: "workflow_dispatch",
     requestedKind: "external_schedule",

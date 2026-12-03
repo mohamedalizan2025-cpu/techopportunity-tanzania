@@ -11,6 +11,7 @@ import {
   buildHealthReport,
   classifyFreshness,
   nominalDispatchLatency,
+  recentExternalSlotCount,
   triggerKindForEvent,
   type HealthHistory,
   type HealthObservation,
@@ -124,6 +125,24 @@ function observation(index: number, sourceOverrides: Partial<SourceRunResult> = 
 
 const history = (observations: HealthObservation[]): HealthHistory => ({ schemaVersion: 1, observations });
 const anomaly = (report: ReturnType<typeof buildHealthReport>, code: string) => report.anomalies.find((item) => item.code === code);
+
+test("publisher coverage counts local and international searches independently of new inventory", () => {
+  const id = identity(1);
+  const makeReport = (entries: SourceRunResult[]) => buildHealthReport({
+    identity: id, summary: summary(entries, id.startedAt, id.finishedAt),
+  });
+  const local = source({ sourceCountry: "Tanzania", insertedPending: 0 });
+  const international = source({ sourceId: "source-b", sourceCountry: "International", insertedPending: 0 });
+  const report = makeReport([local, international]);
+  assert.equal(report.execution.state, "success");
+  assert.equal(report.sourceHealth.coverage?.local.candidates, local.candidatesFound);
+  assert.equal(report.sourceHealth.coverage?.international.insertedPending, 0);
+  for (const incomplete of [[local], [international], [local, { ...international, ok: false }]]) {
+    const degraded = makeReport(incomplete);
+    assert.equal(degraded.execution.state, "failure");
+    assert.ok(anomaly(degraded, "source_coverage_missing"));
+  }
+});
 
 test("schedule is unknown without a retained scheduled run", () => {
   assert.equal(assessSchedule([], "2026-09-02T00:00:00Z").state, "unknown");
@@ -255,6 +274,9 @@ test("external schedule stays unproven until three distinct nominal slots succee
   assert.equal(proven.readiness.criteria.find(
     (criterion) => criterion.id === "external_scheduler_repeatability"
   )?.passed, true);
+  const slots = [first, second, proven.observation];
+  assert.equal(recentExternalSlotCount(slots, "2026-12-03T17:00:00Z", 2), 0);
+  assert.equal(recentExternalSlotCount([first, proven.observation], thirdIdentity.finishedAt, 2), 1);
   assert.equal(anomaly(proven, "external_schedule_not_proven"), undefined);
 });
 

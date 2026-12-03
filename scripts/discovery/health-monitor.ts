@@ -8,6 +8,7 @@ import {
   assessSchedule,
   isComparableHealthObservation,
   isScheduledObservation,
+  recentExternalSlotCount,
   successfulExternalScheduleHistory,
   successfulScheduledHistory,
   type HealthAnomaly,
@@ -46,12 +47,12 @@ const schedule = assessSchedule(
   configuredScheduleMinute
 );
 const successfulExternalObservations = successfulExternalScheduleHistory(history.observations);
-const externalRepeatabilityProven = !externalSchedulerExpected
-  || successfulExternalObservations.length >= 3;
+const recentExternalSlots = recentExternalSlotCount(history.observations, evaluatedAt, expectedIntervalHours);
+const externalRepeatabilityProven = !externalSchedulerExpected || recentExternalSlots >= 3;
 const anomaly: HealthAnomaly | null = schedule.state === "missed"
   ? { severity: "critical", code: "scheduled_run_missed", scope: "schedule", message: schedule.reason, observed: schedule.observedGapHours ?? undefined }
   : !externalRepeatabilityProven
-    ? { severity: "critical", code: "external_schedule_not_proven", scope: "schedule", message: "External scheduling remains unproven until three distinct nominal slots succeed.", observed: successfulExternalObservations.length, expected: "3 successful external scheduled observations" }
+    ? { severity: "critical", code: "external_schedule_not_proven", scope: "schedule", message: "External scheduling needs three recent consecutive successful slots.", observed: recentExternalSlots, expected: "3 successful external scheduled observations" }
   : schedule.state === "unknown"
     ? { severity: "informational", code: "schedule_history_insufficient", scope: "schedule", message: schedule.reason }
     : null;
@@ -80,6 +81,7 @@ const report = {
   targetIntervalHours,
   configuredForTarget: expectedIntervalHours <= targetIntervalHours,
   externalSchedulerExpected,
+  recentExternalSlots,
   historyDepth: history.observations.length,
   scheduledHistoryDepth: scheduledObservations.length,
   successfulScheduledHistoryDepth: successfulScheduledObservations.length,
@@ -135,7 +137,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
       `- Nominal slot / dispatch latency: ${schedule.nominalSlot ?? "unknown"} / ${schedule.dispatchLatencyMinutes === null ? "unknown" : `${schedule.dispatchLatencyMinutes} minutes`}`,
       `- Retained scheduled observations: ${scheduledObservations.length}`,
       `- Native / external scheduled observations: ${nativeScheduledObservations.length} / ${externalScheduledObservations.length}`,
-      `- Successful external nominal slots: ${successfulExternalObservations.length}/3`,
+      `- Recent consecutive successful external slots: ${recentExternalSlots}/3`,
       `- Baseline: **${report.baseline.state}** (${report.baseline.observations}/${report.baseline.requiredObservations})`,
       `- Two-hour readiness: **${report.twoHourReadiness}**`,
       "",

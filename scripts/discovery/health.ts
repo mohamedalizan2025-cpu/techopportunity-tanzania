@@ -125,6 +125,34 @@ export interface ReadinessCriterion {
   evidence: string;
 }
 
+interface CoverageCounts {
+  attempted: number;
+  succeeded: number;
+  candidates: number;
+  qualified: number;
+  insertedPending: number;
+}
+
+function publisherCoverage(summary: DiscoverySummary | null) {
+  // Older summary fixtures and retained artifacts predate registry geography.
+  if (!summary?.perSource.some((source) => source.sourceCountry !== undefined)) return null;
+  const counts = (): CoverageCounts => ({
+    attempted: 0, succeeded: 0, candidates: 0, qualified: 0, insertedPending: 0,
+  });
+  const coverage = { local: counts(), international: counts() };
+  for (const source of summary.perSource) {
+    const country = source.sourceCountry?.trim().toLowerCase();
+    if (!country) continue;
+    const group = country === "tanzania" ? coverage.local : coverage.international;
+    group.attempted++;
+    if (source.ok) group.succeeded++;
+    group.candidates += source.candidatesFound;
+    group.qualified += source.duplicatesSkipped + source.deduplicatedCandidates;
+    group.insertedPending += source.insertedPending;
+  }
+  return coverage;
+}
+
 export interface DiscoveryHealthReport {
   schemaVersion: 1;
   identity: RunIdentity;
@@ -155,6 +183,7 @@ export interface DiscoveryHealthReport {
     }>;
   };
   sourceHealth: {
+    coverage: ReturnType<typeof publisherCoverage>;
     state: "healthy" | "degraded" | "failed" | "observed";
     attempted: number;
     succeeded: number;
@@ -313,6 +342,20 @@ export function successfulExternalScheduleHistory(history: HealthObservation[]):
   return successfulScheduledHistory(
     history.filter((observation) => observation.identity.triggerKind === "external_schedule")
   );
+}
+
+/** Count consecutive real external slots ending within the configured schedule tolerance. */
+export function recentExternalSlotCount(history: HealthObservation[], now: string, intervalHours: number): number {
+  const slots = successfulExternalScheduleHistory(history)
+    .map((entry) => Date.parse(entry.identity.nominalSlot ?? ""))
+    .filter(Number.isFinite)
+    .sort((a, b) => b - a);
+  if (slots.length === 0) return 0;
+  const age = (Date.parse(now) - slots[0]) / 3_600_000;
+  if (!Number.isFinite(age) || age < 0 || age > intervalHours + toleranceFor(intervalHours)) return 0;
+  let count = 1;
+  while (count < slots.length && slots[count - 1] - slots[count] === intervalHours * 3_600_000) count++;
+  return count;
 }
 
 function sameLogicalObservation(candidate: HealthObservation, observation: HealthObservation): boolean {
@@ -754,7 +797,7 @@ function readinessCriteria(
 ): ReadinessCriterion[] {
   const retained = appendObservation({ schemaVersion: 1, observations: history }, observation).observations;
   const scheduledSuccesses = successfulScheduledHistory(retained);
-  const externalSuccesses = successfulExternalScheduleHistory(retained);
+  const externalSlots = recentExternalSlotCount(retained, observation.identity.finishedAt, schedule.expectedIntervalHours);
   const criteria: ReadinessCriterion[] = [
     { id: "scheduler_configured", passed: configuredForTarget, evidence: configuredForTarget ? "Configured interval meets the two-hour target." : "Configured discovery interval does not yet meet the two-hour target." },
     { id: "workflow_executes", passed: observation.identity.workflowRunId !== null, evidence: observation.identity.workflowRunId ? `Workflow run ${observation.identity.workflowRunId} captured.` : "No workflow run identifier captured." },
@@ -770,8 +813,8 @@ function readinessCriteria(
   if (externalSchedulerExpected) {
     criteria.push({
       id: "external_scheduler_repeatability",
-      passed: externalSuccesses.length >= 3,
-      evidence: `${externalSuccesses.length} successful external scheduled observations retained; 3 required.`,
+      passed: externalSlots >= 3,
+      evidence: `${externalSlots} recent consecutive successful external slots; 3 required.`,
     });
   }
   return criteria;
@@ -781,8 +824,11 @@ export function buildHealthReport(input: BuildHealthReportInput): DiscoveryHealt
   const history = input.history?.observations.slice(-HEALTH_HISTORY_LIMIT) ?? [];
   const runDuration = durationMs(input.identity.startedAt, input.identity.finishedAt);
   const summary = input.summary;
+  const coverage = publisherCoverage(summary);
+  const missingCoverage = coverage ? Object.entries(coverage).filter(([, group]) => group.succeeded === 0) : [];
   const executionSucceeded = Boolean(
     summary
+      && missingCoverage.length === 0
       && summary.sourcesAttempted > 0
       && !(summary.sourcesSucceeded === 0 && summary.sourcesFailed > 0)
   );
@@ -837,6 +883,10 @@ export function buildHealthReport(input: BuildHealthReportInput): DiscoveryHealt
   if (!summary) {
     anomalies.push({ severity: "critical", code: "worker_failed", scope: "run", message: "Discovery worker failed before producing a complete summary." });
   } else {
+    for (const [group, counts] of missingCoverage) {
+      anomalies.push({ severity: "critical", code: "source_coverage_missing", scope: "run",
+        message: `No ${group} publisher source completed successfully.`, observed: counts.succeeded });
+    }
     if (summary.sourcesAttempted === 0) {
       anomalies.push({ severity: "critical", code: "no_sources_attempted", scope: "run", message: "Discovery completed without attempting an active source." });
     }
@@ -859,14 +909,14 @@ export function buildHealthReport(input: BuildHealthReportInput): DiscoveryHealt
   } else if (schedule.state === "unknown") {
     anomalies.push({ severity: "informational", code: "schedule_history_insufficient", scope: "schedule", message: schedule.reason });
   }
-  const externalSuccesses = successfulExternalScheduleHistory(retainedHistory);
-  if ((input.externalSchedulerExpected ?? false) && externalSuccesses.length < 3) {
+  const externalSlots = recentExternalSlotCount(retainedHistory, input.identity.finishedAt, expectedInterval);
+  if ((input.externalSchedulerExpected ?? false) && externalSlots < 3) {
     anomalies.push({
       severity: "critical",
       code: "external_schedule_not_proven",
       scope: "schedule",
-      message: "External scheduling remains unproven until three distinct nominal slots succeed.",
-      observed: externalSuccesses.length,
+      message: "External scheduling needs three recent consecutive successful slots.",
+      observed: externalSlots,
       expected: "3 successful external scheduled observations",
     });
   }
@@ -900,6 +950,7 @@ export function buildHealthReport(input: BuildHealthReportInput): DiscoveryHealt
       sources: sourceBaselines,
     },
     sourceHealth: {
+      coverage,
       state: sourceState,
       attempted: observation.sourcesAttempted,
       succeeded: observation.sourcesSucceeded,

@@ -24,6 +24,7 @@ const resolution = resolveDiscoveryTrigger({
 });
 const skipNative = shouldSkipNativeDiscovery({
   event: process.env.GITHUB_EVENT_NAME ?? "local",
+  scheduleMinute: Number.isInteger(configuredScheduleMinute) ? configuredScheduleMinute : undefined,
   externalSchedulerEnabled: process.env.DISCOVERY_EXTERNAL_SCHEDULER_ENABLED === "true",
   evaluatedAt: process.env.DISCOVERY_TRIGGER_EVALUATED_AT,
   intervalHours: configuredIntervalHours > 0 ? configuredIntervalHours : undefined,
@@ -54,5 +55,5 @@ if (resolution.accepted && process.env.GITHUB_OUTPUT) {
   );
 }
 console.log(`DISCOVERY_TRIGGER_REPORT_JSON=${JSON.stringify(report)}`);
-if (skipNative) console.log("Native recovery skipped: recent successful external discovery is retained.");
+if (skipNative) console.log("Native recovery skipped: successful external discovery for this slot is retained.");
 if (!resolution.accepted) process.exitCode = 1;

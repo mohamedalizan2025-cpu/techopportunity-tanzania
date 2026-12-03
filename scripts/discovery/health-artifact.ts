@@ -79,6 +79,9 @@ function healthMarkdown(report: DiscoveryHealthReport): string {
     `- Schedule: **${report.schedule.state}** (${report.schedule.reason})`,
     `- Nominal slot / dispatch latency: **${report.schedule.nominalSlot ?? "unknown"}** / ${report.schedule.dispatchLatencyMinutes === null ? "unknown" : `${report.schedule.dispatchLatencyMinutes} minutes`}`,
     `- Sources: ${report.sourceHealth.succeeded}/${report.sourceHealth.attempted} succeeded`,
+    ...Object.entries(report.sourceHealth.coverage ?? {}).map(([group, counts]) =>
+      `- ${group} publishers: ${counts.succeeded}/${counts.attempted} sources succeeded, ${counts.candidates} candidates, ${counts.qualified} qualified, ${counts.insertedPending} inserted pending`
+    ),
     `- Candidates / qualified / inserted pending: ${report.pipelineHealth.metrics.candidatesFound} / ${report.pipelineHealth.metrics.qualifiedCandidates} / ${report.pipelineHealth.metrics.insertedPending}`,
     `- Baseline: **${report.baseline.state}** (${report.baseline.historyDepth}/${report.baseline.requiredHistory} successful prior observations)`,
     `- Anomalies: ${counts.critical} critical, ${counts.warning} warning, ${counts.informational} informational`,

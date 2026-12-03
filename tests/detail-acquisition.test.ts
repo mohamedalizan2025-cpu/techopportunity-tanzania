@@ -115,6 +115,19 @@ assert("roundup child is outside detail boundary", !supportsDetailAcquisition(so
 assert("foreign item host is outside source boundary", !supportsDetailAcquisition(source(), candidate("https://example.org/item")));
 
 async function asyncTests() {
+  for (const [base, path, content] of [
+    ["https://www.udsm.ac.tz/announcement", "/announcement/student-bursary", "<article>Applications open for residents of Tanzania.</article>"],
+    ["https://nm-aist.ac.tz/event/", "/event/technology-scholarship/", '<div class="event-desc">Applications open for residents of Tanzania.</div>'],
+  ]) {
+    const registry = source("Tanzania university", base);
+    const item = { ...candidate(new URL(path, base).href), discoveryMethod: "html" as const, sourceUrl: base };
+    const acquirer = createBoundedDetailAcquirer(registry, async () => `<nav>Unrelated menu</nav>${content}<footer>Unrelated footer</footer>`);
+    const result = await acquirer.enrich(item);
+    assert("local listing gets official detail evidence", result.description.includes("residents of Tanzania") && result.evidenceUrl === item.url);
+    assert("local evidence excludes menus and footer", !result.description.includes("Unrelated"));
+    assert("local detail stays within registered paths", !supportsDetailAcquisition(registry, { ...item, url: new URL("/about", base).href }));
+    assert("local listing ignores foreign hosts", !supportsDetailAcquisition(registry, { ...item, url: "https://example.org" + path }));
+  }
   let duplicateCalls = 0;
   const duplicateAcquirer = createBoundedDetailAcquirer(source(), async () => {
     duplicateCalls += 1;
