@@ -1,8 +1,26 @@
 # Visual asset provenance
 
+## Activity photographs for opportunity cards
+
+The reviewed opportunity category selects the card photograph. A specific subject in the title can refine the image for activities such as math olympiads, robotics workshops and biomedical fellowships. Captions identify the images as illustrative and link to the photographer and reuse terms. These local WebPs were resized to at most 1100 pixels wide and are displayed with a 16:9 crop.
+
+| Local WebP | Photograph and credit | Reuse terms |
+| --- | --- | --- |
+| `conference-stage.webp` | [Conference hall set up with seating facing a stage, PattayaPatrol](https://commons.wikimedia.org/wiki/File:DZ6_0468_Spacious_elegantly_lit_banquet_hall_set_up_with_rows_of_white-covered_chairs_facing_a_stage_ready_for_a_large_conference_or_formal_event.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `office-workstation.webp` | [A computer workstation beside a window, Dejan Krsmanovic](https://commons.wikimedia.org/wiki/File:Work_at_Home_%2844183005714%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `hackathon-code.webp` | [Code open in a laptop editor, Marc Mueller (seven11nash)](https://commons.wikimedia.org/wiki/File:Macro_laptop_coding_%28Unsplash%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `electronics-workbench.webp` | [Instruments and tools on an electronics workbench, James Bastow](https://commons.wikimedia.org/wiki/File:Electronics_workbench.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `university-reading-room.webp` | [University of Miskolc library reading room, Szalax](https://commons.wikimedia.org/wiki/File:UM_Library_Reading_Room_01.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `project-planning-board.webp` | [Project tasks arranged on a team planning board, Logan Ingalls](https://commons.wikimedia.org/wiki/File:Scrum_task_board.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `budget-workspace.webp` | [A calculator, notebook and laptop on a desk, Anonymous (Unsplash)](https://commons.wikimedia.org/wiki/File:Desktop_with_laptop_and_calculator_%28Unsplash%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `graduation-tassel.webp` | [Graduation tassel resting on a diploma, Sgt. Jarred Woods](https://commons.wikimedia.org/wiki/File:WWII_veterans_receive_long_awaited_honor_140725-A-ZA744-012.jpg) | [Public domain](https://commons.wikimedia.org/wiki/File:WWII_veterans_receive_long_awaited_honor_140725-A-ZA744-012.jpg#Licensing) |
+| `mathematics-blackboard.webp` | [Equations in chalk on a classroom blackboard, Roman Mager (roman_lazygeek)](https://commons.wikimedia.org/wiki/File:Formulas_on_an_old_blackboard_%28Unsplash%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `microscope-lenses.webp` | [Objective lenses on a laboratory microscope, Shixart1985](https://commons.wikimedia.org/wiki/File:Close-up_of_the_objective_lenses_of_a_microscope.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `competition-trophies.webp` | [A row of gold trophies arranged for an award ceremony, Grzegorz Lewandowski](https://www.pexels.com/photo/golden-trophy-collection-displayed-in-a-row-29707905/) | [Pexels License](https://www.pexels.com/license/) |
+
 ## Opportunity card photographs, 3 December 2026
 
-Opportunity cards use six object photographs. Competition cards show a robot or chessboard. Computing, study and career cards draw from the laptop, keyboard and Raspberry Pi photos. Research cards can also show the MeerKAT instrument. The visible credit links to each original and its license.
+The earlier card collection used six object photographs. Competition cards show a robot or chessboard. Computing, study and career cards draw from the laptop, keyboard and Raspberry Pi photos. Research cards can also show the MeerKAT instrument. The visible credit links to each original and its license.
 
 These four originals were retrieved from Wikimedia Commons on 3 December 2026, auto-oriented, resized to 1100 pixels wide, and encoded as WebP. Cards display a 16:9 crop. The derivatives retain the indicated licenses.
 
