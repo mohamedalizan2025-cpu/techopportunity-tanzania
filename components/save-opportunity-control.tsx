@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { changeSavedOpportunityAction } from "@/lib/data/saved-opportunity-actions";
 import { initialSavedMutationState } from "@/lib/saved-opportunity-state";
 import { OFFLINE_OWNER_KEY } from "@/lib/offline-cache";
@@ -26,22 +26,7 @@ export function SaveOpportunityControl({
     changeSavedOpportunityAction,
     initialSavedMutationState,
   );
-  const [isOffline, setIsOffline] = useState(false);
   const [queuedNote, setQueuedNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    const update = () =>
-      setIsOffline(
-        typeof navigator !== "undefined" ? !navigator.onLine : false
-      );
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
 
   const saved = state.saved ?? isSaved;
   const actionLabel = saved ? "Saved" : compact ? "Save" : "Save opportunity";
@@ -56,7 +41,7 @@ export function SaveOpportunityControl({
       <form
         action={formAction}
         onSubmit={(event) => {
-          if (!isOffline || !isAuthenticated) return;
+          if (navigator.onLine || !isAuthenticated) return;
           event.preventDefault();
           let owner: string | null = null;
           try {

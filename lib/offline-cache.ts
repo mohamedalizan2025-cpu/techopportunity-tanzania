@@ -25,8 +25,10 @@ const SAVED_PREFIX = "techopportunity:offline:saved:v1:";
 const ACTIVITY_PREFIX = "techopportunity:offline:activity:v1:";
 const QUEUE_PREFIX = "techopportunity:offline:queue:v1:";
 
+export type CachedListing = Pick<Opportunity, "id" | "slug" | "title" | "description" | "category" | "organization">;
+
 export interface CachedPublicSnapshot {
-  opportunities: Opportunity[];
+  opportunities: CachedListing[];
   fetchedAt: string;
 }
 
@@ -103,6 +105,15 @@ export function boundRecent(list: RecentEntry[]): RecentEntry[] {
   return list.slice(0, OFFLINE_MAX_RECENT);
 }
 
+export function publicCacheSnapshot(list: Opportunity[], fetchedAt: Date): CachedPublicSnapshot {
+  return {
+    fetchedAt: fetchedAt.toISOString(),
+    opportunities: boundOpportunities(list).map(({ id, slug, title, description, category, organization }) => ({
+      id, slug, title, description, category, organization,
+    })),
+  };
+}
+
 export function parsePublicSnapshot(raw: string | null): CachedPublicSnapshot | null {
   if (!raw) return null;
   try {
@@ -110,7 +121,7 @@ export function parsePublicSnapshot(raw: string | null): CachedPublicSnapshot | 
     if (!Array.isArray(parsed.opportunities)) return null;
     if (typeof parsed.fetchedAt !== "string") return null;
     if (!Number.isFinite(Date.parse(parsed.fetchedAt))) return null;
-    const opportunities = (parsed.opportunities as Opportunity[])
+    const opportunities = parsed.opportunities
       .filter((o) => o && typeof o.slug === "string" && typeof o.title === "string")
       .slice(0, OFFLINE_MAX_OPPORTUNITIES);
     return { opportunities, fetchedAt: parsed.fetchedAt };
@@ -230,9 +241,9 @@ export interface CachedFilter {
  * exact category match. Never claims server-side ranking.
  */
 export function filterCachedOpportunities(
-  corpus: Opportunity[],
+  corpus: CachedListing[],
   filter: CachedFilter = {}
-): Opportunity[] {
+): CachedListing[] {
   const q = (filter.q ?? "").trim().toLowerCase();
   const category = (filter.category ?? "").trim();
   return corpus.filter((o) => {

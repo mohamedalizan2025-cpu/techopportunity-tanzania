@@ -10,6 +10,7 @@ import {
   isPrivateOfflineKey,
   parseMutationQueue,
   parsePublicSnapshot,
+  publicCacheSnapshot,
   parseRecentList,
   queueMutationOnce,
   removeQueuedMutations,
@@ -67,6 +68,13 @@ check(
 // --- offline Explore ---------------------------------------------------------
 
 const corpus = [fakeOpportunity(1), { ...fakeOpportunity(2), title: "Tech internship", category: "internship" as const }];
+const compact = publicCacheSnapshot(corpus, new Date());
+for (const opportunities of [corpus, compact.opportunities]) {
+  const restored = parsePublicSnapshot(JSON.stringify({ opportunities, fetchedAt: compact.fetchedAt }));
+  check("both versions of the saved directory retain searchable descriptions", !!restored &&
+    filterCachedOpportunities(restored.opportunities, { q: "genuine open call" }).length === 2);
+}
+check("directory snapshot omits detail-only data", !("url" in compact.opportunities[0]));
 check(
   "offline Explore filters locally by text",
   filterCachedOpportunities(corpus, { q: "internship" }).length === 1

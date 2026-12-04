@@ -1,7 +1,7 @@
 /* Tech Opportunity service worker: installability + static resilience.
  *
  * Cache policy (privacy-first, freshness-first):
- * - PRECACHED: /offline shell + app icons only.
+ * - PRECACHED: anonymous /offline shell, its static dependencies and app icons.
  * - CACHE-FIRST: same-origin static assets (/_next/static/*, /icons/*, font
  *   files). These are content-hashed or brand assets; never user data.
  * - NAVIGATIONS: network-first with a bounded wait; on failure OR timeout
@@ -16,19 +16,24 @@
  * staff APIs, AI responses, auth/session data, deadlines, or eligibility.
  */
 
-const STATIC_CACHE = "techopportunity-static-v1";
+const STATIC_CACHE = "techopportunity-static-v2";
 const STATIC_PREFIXES = ["/_next/static/", "/icons/", "/covers/"];
 const STATIC_SUFFIXES = [".woff", ".woff2", ".ttf", ".otf"];
 
+async function installOfflineShell() {
+  const cache = await caches.open(STATIC_CACHE);
+  const shell = await fetch("/offline", { credentials: "omit", cache: "reload" });
+  if (!shell.ok || shell.redirected) throw new Error("Offline shell unavailable");
+  const html = await shell.clone().text();
+  // Workers have no DOMParser. Only accept root-relative Next static build
+  // assets referenced in this shell, including its route-specific scripts.
+  const assets = new Set(html.match(/\/_next\/static\/[\w./~-]+\.(?:js|css|woff2)\b/g) || []);
+  await cache.addAll([...assets, "/icons/icon-192.png", "/icons/icon-512.png"]);
+  await cache.put("/offline", shell);
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(STATIC_CACHE)
-      .then((cache) =>
-        cache.addAll(["/offline", "/icons/icon-192.png", "/icons/icon-512.png"])
-      )
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(installOfflineShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

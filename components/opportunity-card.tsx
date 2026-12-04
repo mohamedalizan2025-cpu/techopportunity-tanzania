@@ -117,6 +117,7 @@ export function OpportunityCard({
           <div>
             <Link
               href={opportunityHref(opportunity.slug, returnHref)}
+              prefetch={false}
               className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand)] hover:underline"
             >
               View details <UiIcon name="arrow" width="16" height="16" />
@@ -125,14 +126,24 @@ export function OpportunityCard({
               {added}
             </span>
           </div>
-          <SaveOpportunityControl
-            opportunityId={opportunity.id}
-            opportunityTitle={opportunity.title}
-            isSaved={isSaved}
-            isAuthenticated={isAuthenticated}
-            returnTo={returnHref ?? "/#opportunities"}
-            compact
-          />
+          {isAuthenticated ? (
+            <SaveOpportunityControl
+              opportunityId={opportunity.id}
+              opportunityTitle={opportunity.title}
+              isSaved={isSaved}
+              isAuthenticated
+              returnTo={returnHref ?? "/#opportunities"}
+              compact
+            />
+          ) : (
+            <a
+              href={`/login?next=${encodeURIComponent(returnHref ?? "/#opportunities")}`}
+              aria-label={`Sign in to save ${opportunity.title}`}
+              className="relative z-10 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line-strong)] px-3 text-xs font-semibold text-[var(--muted)] hover:border-[var(--accent)]"
+            >
+              <UiIcon name="bookmark" width="17" height="17" /> Save
+            </a>
+          )}
         </div>
       </div>
     </article>

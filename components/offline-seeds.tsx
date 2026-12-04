@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import type { Opportunity } from "@/lib/types";
 import {
-  OFFLINE_MAX_OPPORTUNITIES,
   OFFLINE_OWNER_KEY,
   OFFLINE_PUBLIC_KEY,
   OFFLINE_RECENT_KEY,
@@ -28,24 +27,16 @@ function safeSet(key: string, value: string): void {
 }
 
 /** After a successful online visit, seed the bounded public cache (≤100). */
-export function OfflineCacheSeed({
-  opportunities,
-  fetchedAt,
-}: {
-  opportunities: Opportunity[];
-  fetchedAt: string;
-}) {
+export function OfflineCacheSeed({ snapshot }: { snapshot: string }) {
   useEffect(() => {
-    try {
-      const bounded = opportunities.slice(0, OFFLINE_MAX_OPPORTUNITIES);
-      safeSet(
-        OFFLINE_PUBLIC_KEY,
-        JSON.stringify({ opportunities: bounded, fetchedAt })
-      );
-    } catch {
-      // Never break the online render for an offline-cache write.
+    const write = () => safeSet(OFFLINE_PUBLIC_KEY, snapshot);
+    if (typeof window.requestIdleCallback === "function") {
+      const idle = window.requestIdleCallback(write, { timeout: 1000 });
+      return () => window.cancelIdleCallback(idle);
     }
-  }, [opportunities, fetchedAt]);
+    const timer = window.setTimeout(write, 0);
+    return () => window.clearTimeout(timer);
+  }, [snapshot]);
   return null;
 }
 

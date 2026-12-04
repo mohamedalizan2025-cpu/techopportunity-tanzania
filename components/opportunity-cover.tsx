@@ -18,8 +18,8 @@ export function OpportunityCover({
           src={src}
           alt=""
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 600px"
-          className={`object-cover transition duration-500 group-hover:scale-[1.025] ${className ?? ""}`}
+          sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1279px) 50vw, 360px"
+          className={`object-cover ${className ?? ""}`}
         />
       </div>
       <figcaption className="px-4 pt-2 text-xs leading-5 text-[var(--muted)]">

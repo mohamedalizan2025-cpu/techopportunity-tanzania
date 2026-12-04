@@ -308,7 +308,8 @@ invariant("email confirmation uses a canonical callback and safe internal destin
 
 invariant("service worker caches static assets only and never private or data responses", () => {
   const worker = read("public/sw.js");
-  assert.match(worker, /techopportunity-static-v1/);
+  assert.match(worker, /const STATIC_CACHE = "techopportunity-static-v2"/);
+  assert.match(worker, /fetch\("\/offline", \{ credentials: "omit"/);
   assert.match(worker, /\/_next\/static\//);
   assert.match(worker, /\/offline/);
   assert.doesNotMatch(worker, /\/api\//);
