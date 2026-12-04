@@ -52,6 +52,27 @@ function isPlausibleEmail(value: string): boolean {
   return true;
 }
 
+export async function signInWithGoogleAction(formData: FormData): Promise<void> {
+  const next = sanitizeNextPath(formData.get("next"));
+  const callback = buildAuthCallbackUrl(next);
+  let authorizationUrl: string | undefined;
+  if (callback) {
+    const redirectTo = new URL(callback);
+    redirectTo.searchParams.set("provider", "google");
+    try {
+      const supabase = await createSupabaseAuthServerClient();
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: redirectTo.toString(), skipBrowserRedirect: true },
+      });
+      if (!error) authorizationUrl = data.url;
+    } catch {
+      // The login page offers the existing email flow if OAuth cannot start.
+    }
+  }
+  redirect(authorizationUrl ?? `/login?authError=google&next=${encodeURIComponent(next ?? "/")}`);
+}
+
 export async function authenticateAction(
   _previousState: LoginState,
   formData: FormData

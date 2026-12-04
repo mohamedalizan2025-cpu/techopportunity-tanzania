@@ -1,5 +1,7 @@
 /** Auth engineering + staging recovery milestone regression tests. */
 import assert from "node:assert/strict";
+import { test as asyncTest } from "node:test";
+import { googleSignInEnabled } from "../lib/data/google-auth";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -20,6 +22,24 @@ function test(name: string, run: () => void) {
 }
 
 const root = process.cwd();
+asyncTest("offer Google only when the auth project reports it enabled", async (t) => {
+  const original = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY };
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://auth.example.test";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-public-key";
+  try {
+    const response = t.mock.method(globalThis, "fetch", async () => Response.json({ external: { google: true } }));
+    assert.equal(await googleSignInEnabled(), true);
+    response.mock.mockImplementation(async () => Response.json({ external: { google: false } }));
+    assert.equal(await googleSignInEnabled(), false);
+    response.mock.mockImplementation(async () => { throw new Error("offline"); });
+    assert.equal(await googleSignInEnabled(), false);
+  } finally {
+    if (original.url === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = original.url;
+    if (original.key === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = original.key;
+  }
+});
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 const authAction = read("lib/data/auth-actions.ts");

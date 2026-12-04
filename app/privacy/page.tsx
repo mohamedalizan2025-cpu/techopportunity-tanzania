@@ -95,6 +95,11 @@ export default function PrivacyPage() {
               on this site.
             </li>
             <li>
+              Ask AI and AI Match use a random browser cookie to count your two free
+              guest turns. We keep a record of each turn for up to a year so you
+              can reopen a previous match. The record contains no question text.
+            </li>
+            <li>
               <span className="font-semibold text-[var(--foreground)]">Listing reports you send</span>{" "}
               (reason, details, and your account identifier), stored so
               authorized staff can review reported problems. Reports are
@@ -134,11 +139,12 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               <span className="font-semibold text-[var(--foreground)]">Supabase</span> stores
-              the database and handles sign-in (account data above).
+              the database and handles sign-in. If you choose Google sign-in,
+              Google shares the account details shown on its consent screen with Supabase.
             </li>
             <li>
               <span className="font-semibold text-[var(--foreground)]">Vercel</span> hosts
-              the application (standard hosting logs only).
+              the application and stores the guest trial records described above.
             </li>
             <li>
               <span className="font-semibold text-[var(--foreground)]">Gemini and Groq</span> are
