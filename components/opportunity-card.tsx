@@ -39,8 +39,7 @@ export function OpportunityCard({
 
   return (
     <article className="opportunity-card group">
-      <OpportunityCover opportunity={opportunity} />
-      <div className="p-4">
+      <div className="px-4 pt-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
           {categoryLabel(opportunity.category)}
           {geography ? (
@@ -61,7 +60,12 @@ export function OpportunityCard({
         <p className="mt-1.5 text-sm text-[var(--muted)]">
           {opportunity.organization?.trim() || sourceHostname(opportunity.url) || sourcePresentation(opportunity)}
         </p>
-        <p className="mt-2.5 text-sm leading-6 text-[var(--muted)] line-clamp-3">
+      </div>
+      <div className="mt-3 sm:order-first sm:mt-0">
+        <OpportunityCover opportunity={opportunity} />
+      </div>
+      <div className="flex flex-1 flex-col px-4 pb-4">
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)] line-clamp-3">
           {opportunityCardExcerpt(opportunity.description)}
         </p>
         <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-3 text-sm leading-5 text-[var(--muted)]">
@@ -109,7 +113,7 @@ export function OpportunityCard({
             <span>{badge ? `${badge.label} · ` : ""}{eligibility.label}</span>
           </li>
         </ul>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
           <div>
             <Link
               href={opportunityHref(opportunity.slug, returnHref)}
