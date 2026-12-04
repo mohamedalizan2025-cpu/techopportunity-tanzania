@@ -6,6 +6,7 @@ import {
   TANZANIA_ZANZIBAR_REGIONS,
   extraRegionValues,
 } from "@/lib/tanzania-regions";
+import type { LiveCategory } from "@/lib/data/categories";
 import type { OpportunityCategory } from "@/lib/types";
 import type {
   DeadlineFilter,
@@ -13,8 +14,6 @@ import type {
   PublishedLocations,
 } from "@/lib/data/opportunities";
 import {
-  GEOGRAPHY_GROUPS,
-  GEOGRAPHY_HINTS,
   GEOGRAPHY_LABELS,
   SECTORS,
   SECTOR_LABELS,
@@ -31,6 +30,7 @@ interface OpportunityFiltersProps {
   activeDeadline?: DeadlineFilter | null;
   activeGeography?: Geography | null;
   activeSector?: Sector | null;
+  categories: LiveCategory[];
   locations?: PublishedLocations;
 }
 
@@ -67,30 +67,6 @@ export function buildHref(
 const selectClasses =
   "min-h-11 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-soft)] sm:w-auto";
 
-export function FilterLink({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: string;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-md border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
-        active
-          ? "border-[var(--primary)] bg-[var(--primary)] text-white hover:bg-[var(--primary-deep)]"
-          : "border-[var(--line-strong)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--primary)] hover:text-[var(--primary-text)]"
-      }`}
-    >
-      {children}
-    </Link>
-  );
-}
-
 function HiddenState({
   category,
   sort,
@@ -122,6 +98,7 @@ export function OpportunityFilters({
   activeDeadline = null,
   activeGeography = null,
   activeSector = null,
+  categories,
   locations = { cities: [], regions: [] },
 }: OpportunityFiltersProps) {
   const hasLocations =
@@ -157,7 +134,7 @@ export function OpportunityFilters({
     activeGeography
       ? {
           key: "geography",
-          label: `Group: ${GEOGRAPHY_LABELS[activeGeography]}`,
+          label: activeGeography === "national" ? "Local (Tanzania)" : GEOGRAPHY_LABELS[activeGeography],
           href: buildHref(activeCategory, activeSort, {
             ...shared,
             geography: null,
@@ -217,7 +194,7 @@ export function OpportunityFilters({
   return (
     <nav
       aria-label="Search and filter opportunities"
-      className="flex w-full flex-col items-start gap-4 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-4 sm:p-5"
+      className="flex w-full flex-col items-start gap-2 rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 pt-3"
     >
       <form
         action="/#opportunities"
@@ -274,9 +251,6 @@ export function OpportunityFilters({
             Search
           </button>
         </div>
-        <p className="mt-2 text-xs leading-5 text-[var(--subtle)]">
-          Try “AI”, “fellowship” or the name of an organization.
-        </p>
       </form>
 
       {activeChips.length > 0 ? (
@@ -308,21 +282,11 @@ export function OpportunityFilters({
         </div>
       ) : null}
 
-      <details
-        className="filter-disclosure"
-        open={Boolean(
-          activeDeadline || activeCity || activeRegion || activeGeography || activeSector,
-        )}
-      >
-        <summary>
+      <details className="filter-disclosure">
+        <summary className="cursor-pointer">
           <UiIcon name="filter" />
-          Filters
-          <span className="ml-auto text-xs font-normal text-[var(--muted)]">
-            {activeChips.length > 0
-              ? `${activeChips.length} active`
-              : "Refine your search"}
-          </span>
-          <UiIcon name="chevron" className="disclosure-chevron" />
+          Filters and sorting
+          <UiIcon name="chevron" className="disclosure-chevron ml-auto" />
         </summary>
         <form
           action="/#opportunities"
@@ -330,34 +294,20 @@ export function OpportunityFilters({
           aria-label="Opportunity filters"
           className="flex w-full flex-col gap-3 pb-4 pt-1 sm:flex-row sm:flex-wrap sm:items-end"
         >
-          <HiddenState
-            category={activeCategory}
-            sort={activeSort}
-            q={activeQuery}
-          />
-          {activeQuery ? (
-            <input type="hidden" name="q" value={activeQuery} />
-          ) : null}
-
+          {activeQuery ? <input type="hidden" name="q" value={activeQuery} /> : null}
+          {activeGeography ? <input type="hidden" name="geography" value={activeGeography} /> : null}
           <label className="grid gap-1 text-xs font-semibold text-[var(--muted)]">
-            Group
-            <select
-              name="geography"
-              defaultValue={activeGeography ?? ""}
-              className={selectClasses}
-            >
-              <option value="">Any group</option>
-              {GEOGRAPHY_GROUPS.map((group) => (
-                <option key={group} value={group}>
-                  {group === "national" ? "Local (Tanzania)" : GEOGRAPHY_LABELS[group]} — {GEOGRAPHY_HINTS[group]}
-                </option>
+            Opportunity type
+            <select name="category" defaultValue={activeCategory ?? ""} className={selectClasses}>
+              <option value="">All types</option>
+              {activeCategory && !categories.some(({ slug }) => slug === activeCategory) ? (
+                <option value={activeCategory}>{categoryLabel(activeCategory)}</option>
+              ) : null}
+              {categories.map(({ slug, label }) => (
+                <option key={slug} value={slug}>{label}</option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Local = within Tanzania · International = open beyond Tanzania
-            </p>
           </label>
-
           <label className="grid gap-1 text-xs font-semibold text-[var(--muted)]">
             Sector
             <select
@@ -440,6 +390,15 @@ export function OpportunityFilters({
             </select>
           </label>
 
+          <label className="grid gap-1 text-xs font-semibold text-[var(--muted)]">
+            Sort by
+            <select name="sort" defaultValue={activeSort} className={selectClasses}>
+              {activeQuery ? <option value="relevance">Best match</option> : null}
+              <option value="deadline">Deadline soonest</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
+
           <button
             type="submit"
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--line-strong)] bg-[var(--muted-surface)] px-5 text-sm font-semibold text-[var(--foreground)] transition hover:border-[var(--primary)] hover:text-[var(--primary-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
@@ -448,40 +407,6 @@ export function OpportunityFilters({
           </button>
         </form>
       </details>
-
-      <div className="flex w-full flex-col gap-2 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--subtle)]">
-          Sort by
-        </span>
-        <ul className="flex flex-wrap gap-2" aria-label="Sort results">
-          {activeQuery ? (
-            <li>
-              <FilterLink
-                href={`${buildHref(activeCategory, "relevance", shared)}#opportunities`}
-                active={activeSort === "relevance"}
-              >
-                Best match
-              </FilterLink>
-            </li>
-          ) : null}
-          <li>
-            <FilterLink
-              href={`${buildHref(activeCategory, "deadline", shared)}#opportunities`}
-              active={activeSort === "deadline"}
-            >
-              Deadline soonest
-            </FilterLink>
-          </li>
-          <li>
-            <FilterLink
-              href={`${buildHref(activeCategory, "newest", shared)}#opportunities`}
-              active={activeSort === "newest"}
-            >
-              Newest
-            </FilterLink>
-          </li>
-        </ul>
-      </div>
     </nav>
   );
 }
