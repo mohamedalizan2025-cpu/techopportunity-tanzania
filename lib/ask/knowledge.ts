@@ -49,7 +49,7 @@ export const ASK_FAQ: readonly AskFaqEntry[] = [
     id: "ai-match",
     title: "How does AI Match work?",
     keywords: ["ai match", "match", "matching", "recommend", "recommendation", "for you", "profile", "personaliz"],
-    body: "AI Match orders the same published list as Explore using your optional profile, with a reason on each suggestion. Only listings with verified Tanzanian access appear as eligible matches; anything with unknown eligibility stays separate. AI explains the fit — it never decides eligibility and never shows percentages or chances.",
+    body: "Choose an opportunity type or sector in AI Match to see suggestions without signing in. Each match explains which preferences it meets. Sign in to use a saved profile. Eligible matches have verified access from Tanzania. Check the organizer’s requirements for your circumstances.",
     routes: ["/for-you", "/profile"],
   },
   {

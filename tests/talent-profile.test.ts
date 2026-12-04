@@ -417,8 +417,8 @@ test("For You gates only on availability and core profile, never fabricates", ()
   assert.match(forYouData, /if \(!hasCoreProfile\(input\)\)/);
 });
 
-test("For You page protects the route and links back to Explore", () => {
-  assert.match(forYouPage, /if \(!user\) redirect\("\/login\?next=%2Ffor-you"\)/);
+test("For You serves guests before reading personal data and links back to Explore", () => {
+  assert.match(forYouPage, /if \(!user\) return <GuestMatches[\s\S]*getForYouData\(user\)/);
   assert.match(forYouPage, /Explore the full list/);
   assert.match(forYouPage, /Why this fits you/);
 });

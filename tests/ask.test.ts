@@ -557,10 +557,11 @@ test("unconfigured providers fall back without requests", async () => {
   assert.equal(answer.availabilityReason, "not_configured");
 });
 
-test("ask route requires auth, bounds input, rate-limits, and persists nothing", () => {
+test("ask rate-limits guests and signed-in visitors, bounds input and persists nothing", () => {
   const route = read("app/api/ask/route.ts");
   assert.match(route, /getAuthenticatedUser/);
-  assert.match(route, /status: 401/);
+  assert.doesNotMatch(route, /status: 401/);
+  assert.match(route, /guestAddress/);
   assert.match(route, /ASK_QUESTION_MAX_LENGTH/);
   assert.match(route, /checkOpportunityInsightRateLimit/);
   assert.match(route, /private, no-store/);
@@ -585,7 +586,7 @@ test("ask page serves deterministic help with no load-time provider call", () =>
   const form = read("components/ask-form.tsx");
   assert.match(form, /onSubmit=\{askQuestion\}/);
   assert.match(form, /JSON\.stringify\(\{ question, \.\.\.context \}\)/);
-  assert.match(form, /Sign in to ask/);
+  assert.doesNotMatch(form, /Sign in to ask/);
   assert.match(form, /history/);
   assert.match(form, /contextSlugs/);
   assert.doesNotMatch(form, /email|userId|profile|goals|saved/i);

@@ -194,6 +194,15 @@ export function sanitizeBrowseReturnHref(raw: string | null | undefined): string
     const parsed = new URL(raw, base);
     if (parsed.origin !== base) return BROWSE_RETURN_FALLBACK;
     if (parsed.pathname === "/saved") return "/saved";
+    if (parsed.pathname === "/ask") return "/ask";
+    if (parsed.pathname === "/for-you") {
+      const filters = new URLSearchParams();
+      for (const key of ["category", "sector", "page"]) {
+        const value = parsed.searchParams.get(key);
+        if (value && /^[a-z0-9-]{1,64}$/.test(value)) filters.set(key, value);
+      }
+      return filters.size ? `/for-you?${filters}` : "/for-you";
+    }
     if (parsed.pathname !== "/") return BROWSE_RETURN_FALLBACK;
     const safe = new URLSearchParams();
     for (const [key, value] of parsed.searchParams) {
