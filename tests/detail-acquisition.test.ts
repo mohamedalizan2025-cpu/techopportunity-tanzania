@@ -64,6 +64,17 @@ const africaHtml = `
   </article></body></html>`;
 
 const africa = extractDetailEvidence(africaHtml, candidate().url);
+const closedWindow = extractDetailEvidence(
+  "<article>Submit within the application window (20 August – 10 September 2026). Results 4 – 10 December 2026.</article>",
+  candidate().url
+);
+assert("a dated application window closes on its final day", closedWindow.deadline === "2026-09-10T00:00:00.000Z");
+assert("the closing evidence retains the application context", closedWindow.deadlineEvidence?.includes("application window") === true);
+assert("an expired local call stays out of the review queue", !shouldEnterModerationQueue(
+  qualifyOpportunity(applyDetailEvidence(candidate(), closedWindow), new Date("2026-12-03T00:00:00Z"))
+));
+assert("an award or results window is not an application deadline",
+  extractDetailEvidence("<article>Announcement of awards 4 – 10 December 2026</article>", candidate().url).deadline === null);
 assert("canonical detail title extracted", africa.canonicalTitle === "Exact Africa Technology Fellowship 2027");
 assert("explicit application deadline parsed", africa.deadline === "2027-03-13T00:00:00.000Z", String(africa.deadline));
 assert("deadline text preserved exactly", africa.deadlineEvidence === "Application Deadline: 13 March 2027, 17:00 EAT");
