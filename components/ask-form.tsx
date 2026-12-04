@@ -55,7 +55,7 @@ function getSpeechRecognition(): SpeechRecognitionConstructor | null {
  * (history turns + prior opportunity refs) that the server re-sanitizes
  * and re-grounds against the current published corpus.
  */
-export function AskForm({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function AskForm() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -235,20 +235,6 @@ export function AskForm({ isAuthenticated }: { isAuthenticated: boolean }) {
       setListening(false);
       setVoiceNote("Voice input did not work. You can still type your question.");
     }
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="mt-6 rounded-md border border-[var(--line)] bg-[var(--surface)] p-5">
-        <p className="font-semibold text-[var(--foreground)]">Have your own question?</p>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-          Custom questions need an account so fair-use limits apply.
-        </p>
-        <Link href="/login?next=%2Fask" className="button-secondary mt-4">
-          Sign in to ask
-        </Link>
-      </div>
-    );
   }
 
   const canSend = draft.trim().length >= 4 && !sending && !isOffline;

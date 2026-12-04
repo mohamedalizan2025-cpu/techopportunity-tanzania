@@ -16,29 +16,32 @@ function json(body: unknown, init?: { status?: number }) {
   return NextResponse.json(body, { ...init, headers: PRIVATE_HEADERS });
 }
 
-/**
- * Ask Tech Opportunity answers. Custom questions require sign-in so the
- * existing user-scoped rate limit and abuse controls apply; nothing is
- * ever persisted. Suggested help answers are served deterministically
- * on the public /ask page with no account needed.
- */
 export async function POST(request: Request) {
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return json({ error: "Sign in to ask a custom question." }, { status: 401 });
-  }
-
   let body: unknown;
   const declaredLength = Number(request.headers.get("content-length") ?? "0");
   if (declaredLength > MAX_REQUEST_BYTES) {
     return json({ error: "Request is too large." }, { status: 413 });
   }
   try {
-    const rawBody = await request.text();
-    if (rawBody.length > MAX_REQUEST_BYTES) {
-      return json({ error: "Request is too large." }, { status: 413 });
+    const reader = request.body?.getReader();
+    if (!reader) return json({ error: "Invalid request body." }, { status: 400 });
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > MAX_REQUEST_BYTES) {
+          await reader.cancel();
+          return json({ error: "Request is too large." }, { status: 413 });
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
     }
-    body = JSON.parse(rawBody);
+    body = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8"));
   } catch {
     return json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -58,7 +61,12 @@ export async function POST(request: Request) {
     return json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const rateKey = createHash("sha256").update(`ask:${user.userId}`).digest("hex");
+  const user = await getAuthenticatedUser();
+  const guestAddress = process.env.VERCEL === "1"
+    ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+    : null;
+  const identity = user ? `user:${user.userId}` : `guest:${guestAddress || "shared"}`;
+  const rateKey = createHash("sha256").update(`ask:${identity}`).digest("hex");
   const limit = checkOpportunityInsightRateLimit(rateKey);
   if (!limit.allowed) {
     return json(

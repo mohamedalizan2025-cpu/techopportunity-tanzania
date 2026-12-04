@@ -94,7 +94,7 @@ test("staff navigation exposes the pilot behind the moderator-only guard", () =>
 
 test("demo integration adds no schema and weakens no gate", () => {
   assert.match(home, /getAuthenticatedUser\(\)/);
-  assert.match(forYou, /if \(!user\) redirect\("\/login\?next=%2Ffor-you"\)/);
+  assert.match(forYou, /if \(!user\) return <GuestMatches/);
   assert.match(saved, /if \(!user\) redirect\("\/login\?next=%2Fsaved"\)/);
   assert.match(activity, /if \(!user\) redirect\("\/login\?next=%2Factivity"\)/);
   assert.match(campaigns, /getModerationAccess\(\)/);

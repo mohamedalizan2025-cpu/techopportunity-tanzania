@@ -254,6 +254,8 @@ assert.equal(
 );
 assert.equal(sanitizeBrowseReturnHref("https://evil.example/results"), "/#opportunities");
 assert.equal(sanitizeBrowseReturnHref("/moderation"), "/#opportunities");
+assert.equal(sanitizeBrowseReturnHref("/for-you?category=internship&debug=secret"), "/for-you?category=internship");
+assert.equal(sanitizeBrowseReturnHref("/ask"), "/ask");
 assert.equal(
   sanitizeBrowseReturnHref("/?q=AI&debug=secret&sort=relevance"),
   "/?q=AI&sort=relevance#opportunities"
