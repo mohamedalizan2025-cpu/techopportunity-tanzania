@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { OfflineExplore } from "@/components/offline-explore";
 import { OpportunityRun } from "@/components/opportunity-run";
@@ -13,12 +13,13 @@ import {
   parsePublicSnapshot,
   parseRecentList,
   type ActivitySnapshotEntry,
+  type CachedPublicSnapshot,
   type SavedSnapshotEntry,
 } from "@/lib/offline-cache";
 import { opportunityHref } from "@/lib/opportunity-presentation";
 
 interface OfflineSnapshot {
-  fetchedAt: string | null;
+  publicSnapshot: CachedPublicSnapshot | null;
   recent: ReturnType<typeof parseRecentList>;
   savedCount: number | null;
   savedPreview: SavedSnapshotEntry[];
@@ -27,7 +28,7 @@ interface OfflineSnapshot {
 
 function readSnapshot(): OfflineSnapshot {
   const empty: OfflineSnapshot = {
-    fetchedAt: null,
+    publicSnapshot: null,
     recent: [],
     savedCount: null,
     savedPreview: [],
@@ -37,7 +38,7 @@ function readSnapshot(): OfflineSnapshot {
     const snapshot = parsePublicSnapshot(
       window.localStorage.getItem(OFFLINE_PUBLIC_KEY)
     );
-    empty.fetchedAt = snapshot?.fetchedAt ?? null;
+    empty.publicSnapshot = snapshot;
     const recents = parseRecentList(
       window.localStorage.getItem(OFFLINE_RECENT_KEY)
     );
@@ -75,18 +76,23 @@ function readSnapshot(): OfflineSnapshot {
  * sync, cached browse, recently viewed, cached saved, reconnect status.
  * Civic Hybrid, mobile-first (360–430px safe, no horizontal overflow).
  */
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export function OfflinePageClient() {
-  // Lazy initial read: mount-time evaluation never cascades renders.
-  const [snapshot] = useState(readSnapshot);
-  const [online, setOnline] = useState<boolean>(() =>
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  );
-  const [tick, setTick] = useState(0);
+  const mounted = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
+  return mounted ? <OfflineContent /> : null;
+}
+
+function OfflineContent() {
+  const [snapshot, setSnapshot] = useState(readSnapshot);
+  const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
-    const onStorage = () => setTick((t) => t + 1);
+    const onStorage = () => setSnapshot(readSnapshot());
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("storage", onStorage);
@@ -97,12 +103,9 @@ export function OfflinePageClient() {
     };
   }, []);
 
-  // Re-read on cross-tab updates without setting state inside the effect body.
-  const current = tick === 0 ? snapshot : readSnapshot();
-  const { fetchedAt, recent, savedCount, savedPreview, activityPreview } =
-    current;
+  const { publicSnapshot, recent, savedCount, savedPreview, activityPreview } = snapshot;
   const recentCount = recent.length;
-  const lastSync = formatLastSync(fetchedAt);
+  const lastSync = formatLastSync(publicSnapshot?.fetchedAt ?? null);
 
   return (
     <div className="min-w-0 space-y-5">
@@ -144,7 +147,7 @@ export function OfflinePageClient() {
         </p>
       </section>
 
-      <OfflineExplore />
+      <OfflineExplore snapshot={publicSnapshot} />
 
       {savedCount !== null || activityPreview.length > 0 ? (
         <section

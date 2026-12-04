@@ -31,12 +31,13 @@ import {
   formatResultCount,
 } from "@/lib/opportunity-presentation";
 import { parseGeography, parseSector } from "@/lib/taxonomy";
+import { publicCacheSnapshot } from "@/lib/offline-cache";
 
 export const revalidate = 60;
 
 export const metadata = publicPageMetadata("/", SITE_NAME, SITE_DESCRIPTION);
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 12;
 
 /** Append or update the `page` query param on a browse href, preserving any hash. */
 function buildPageHref(href: string, nextPage: number): string {
@@ -107,10 +108,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1">
-      <OfflineCacheSeed
-        opportunities={opportunities.slice(0, 100)}
-        fetchedAt={new Date().toISOString()}
-      />
+      <OfflineCacheSeed snapshot={JSON.stringify(publicCacheSnapshot(opportunities, now))} />
       {user ? <OfflineAccountScope userId={user.userId} /> : null}
       <section className="hero-dark border-b border-[var(--line)]">
         <div className="page-shell grid items-center gap-8 py-7 sm:py-9 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

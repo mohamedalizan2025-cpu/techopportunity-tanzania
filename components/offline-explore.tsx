@@ -1,60 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  OFFLINE_PUBLIC_KEY,
   filterCachedOpportunities,
   formatLastSync,
-  parsePublicSnapshot,
+  type CachedListing,
+  type CachedPublicSnapshot,
 } from "@/lib/offline-cache";
-import type { Opportunity } from "@/lib/types";
 import { opportunityHref } from "@/lib/opportunity-presentation";
 
-function readCachedCorpus(): { list: Opportunity[]; fetchedAt: string | null } {
-  try {
-    const snapshot = parsePublicSnapshot(
-      window.localStorage.getItem(OFFLINE_PUBLIC_KEY)
-    );
-    return {
-      list: snapshot?.opportunities ?? [],
-      fetchedAt: snapshot?.fetchedAt ?? null,
-    };
-  } catch {
-    return { list: [], fetchedAt: null };
-  }
-}
+const EMPTY_LIST: CachedListing[] = [];
 
 /**
  * Offline Explore: local search/filter over the bounded cached corpus.
  * Every render carries a visible cached-state warning — cached cards never
  * pretend to be freshly verified.
  */
-export function OfflineExplore() {
+export function OfflineExplore({ snapshot }: { snapshot: CachedPublicSnapshot | null }) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
-  // Lazy initial read: mount-time evaluation never cascades renders.
-  const [corpus] = useState(readCachedCorpus);
-  const [storageTick, setStorageTick] = useState(0);
-
-  useEffect(() => {
-    const onStorage = () => setStorageTick((t) => t + 1);
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  const { list, fetchedAt } = useMemo(() => {
-    // Re-read on cross-tab storage updates; otherwise use the mount snapshot.
-    void storageTick;
-    return typeof window === "undefined" ? corpus : readCachedCorpus();
-  }, [corpus, storageTick]);
+  const list = snapshot?.opportunities ?? EMPTY_LIST;
 
   const results = useMemo(
     () => filterCachedOpportunities(list, { q, category: category || null }),
     [list, q, category]
   );
 
-  const lastSync = formatLastSync(fetchedAt);
+  const lastSync = formatLastSync(snapshot?.fetchedAt ?? null);
   const total = list.length;
   const categories = ["hackathon", "competition", "scholarship", "conference", "workshop", "internship", "fellowship", "grant", "tech-event", "jobs", "accelerator", "research-call", "public-challenge", "admissions", "other"];
 

@@ -101,10 +101,6 @@
   }
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
@@ -408,13 +404,11 @@ nav[aria-label="Staff"] .nav-link[aria-current="page"] {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 10px 28px rgb(8 47 43 / 0.06);
-  transition: border-color 0.15s, box-shadow 0.2s, transform 0.2s;
 }
-.opportunity-card:hover {
-  border-color: var(--primary);
-  box-shadow: 0 18px 40px rgb(11 31 51 / 0.12);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .opportunity-card:hover {
+    border-color: var(--primary);
+  }
 }
 .opportunity-card:focus-within {
   outline: 2px solid var(--primary);
