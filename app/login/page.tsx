@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/data/supabase-auth";
 import { postLoginDestination, sanitizeNextPath } from "@/lib/staff-form-state";
 import { LoginForm } from "./login-form";
+import { googleSignInEnabled } from "@/lib/data/google-auth";
+import { signInWithGoogleAction } from "@/lib/data/auth-actions";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -115,6 +117,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 with your identity removed.
               </p>
             </div>
+          ) : null}
+          {authError === "google" ? (
+            <p role="alert" className="mb-4 text-sm">Google sign-in did not finish. Try again or continue with email.</p>
+          ) : null}
+          {await googleSignInEnabled() ? (
+            <form action={signInWithGoogleAction} className="mb-5 border-b border-[var(--line)] pb-5">
+              <input type="hidden" name="next" value={nextPath ?? ""} />
+              <button type="submit" className="button-secondary w-full">Continue with Google</button>
+            </form>
           ) : null}
           <LoginForm nextPath={nextPath} />
           </div>

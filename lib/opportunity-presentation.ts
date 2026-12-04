@@ -197,7 +197,7 @@ export function sanitizeBrowseReturnHref(raw: string | null | undefined): string
     if (parsed.pathname === "/ask") return "/ask";
     if (parsed.pathname === "/for-you") {
       const filters = new URLSearchParams();
-      for (const key of ["category", "sector", "page"]) {
+      for (const key of ["category", "sector", "trial", "page"]) {
         const value = parsed.searchParams.get(key);
         if (value && /^[a-z0-9-]{1,64}$/.test(value)) filters.set(key, value);
       }

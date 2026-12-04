@@ -3,6 +3,8 @@ import { publicPageMetadata } from "@/lib/site";
 import Link from "next/link";
 import { AskForm } from "@/components/ask-form";
 import { ASK_FAQ } from "@/lib/ask/knowledge";
+import { getAuthenticatedUser } from "@/lib/data/supabase-auth";
+import { remainingGuestUses } from "@/lib/data/guest-trial";
 
 export const metadata: Metadata = publicPageMetadata(
   "/ask",
@@ -10,7 +12,8 @@ export const metadata: Metadata = publicPageMetadata(
   "Answers about opportunities, eligibility and trust information, application tracking, and using Tech Opportunity — grounded in verified information."
 );
 
-export default function AskPage() {
+export default async function AskPage() {
+  const remaining = await getAuthenticatedUser() ? null : await remainingGuestUses().catch(() => null);
   return (
     <main
       id="main-content"
@@ -30,7 +33,7 @@ export default function AskPage() {
             use verified information only — including what is still
             unknown — and never decide eligibility or predict selection.
           </p>
-          <AskForm />
+          <AskForm initialRemaining={remaining} />
         </div>
       </section>
 

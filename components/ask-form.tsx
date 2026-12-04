@@ -55,7 +55,8 @@ function getSpeechRecognition(): SpeechRecognitionConstructor | null {
  * (history turns + prior opportunity refs) that the server re-sanitizes
  * and re-grounds against the current published corpus.
  */
-export function AskForm() {
+export function AskForm({ initialRemaining }: { initialRemaining: number | null }) {
+  const [remaining, setRemaining] = useState(initialRemaining);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -140,7 +141,7 @@ export function AskForm() {
 
   async function sendQuestion(raw: string) {
     const question = raw.trim();
-    if (question.length < 4 || sending) return;
+    if (question.length < 4 || sending || remaining === 0) return;
     // Offline: never queue Ask prompts and never persist raw chat. The
     // existing transcript stays visible only in live client memory.
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -162,8 +163,14 @@ export function AskForm() {
       const payload = (await response.json()) as {
         answer?: AskAnswer;
         error?: string;
+        remaining?: number | null;
+        signInRequired?: boolean;
       };
-      if (!response.ok || !payload.answer) {
+      if (payload.remaining !== undefined) setRemaining(payload.remaining);
+      if (payload.signInRequired) {
+        setMessages(previous => previous.filter(message => message.id !== userMessage.id));
+        setDraft(question);
+      } else if (!response.ok || !payload.answer) {
         setError(payload.error || "Ask is temporarily unavailable. Try again.");
       } else {
         const answer = payload.answer;
@@ -237,10 +244,16 @@ export function AskForm() {
     }
   }
 
-  const canSend = draft.trim().length >= 4 && !sending && !isOffline;
+  const canSend = draft.trim().length >= 4 && !sending && !isOffline && remaining !== 0;
 
   return (
     <div className="mt-6 min-w-0">
+      {remaining !== null && (
+        <p role="status" className="mb-3 text-sm">
+          {remaining === 0 ? <>You’ve used both free turns. <Link href="/login?next=%2Fask" className="font-semibold underline">Sign in for more questions</Link>.</>
+            : `${remaining} free ${remaining === 1 ? "turn" : "turns"} left across Ask AI and AI Match.`}
+        </p>
+      )}
       {isOffline ? (
         <p
           role="status"
@@ -257,7 +270,7 @@ export function AskForm() {
             <button
               key={suggestion}
               type="button"
-              disabled={sending || isOffline}
+              disabled={sending || isOffline || remaining === 0}
               onClick={() => sendQuestion(suggestion)}
               className="inline-flex min-h-11 items-center rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent-strong)] disabled:opacity-60"
             >

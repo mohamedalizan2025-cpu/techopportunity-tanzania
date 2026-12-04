@@ -49,7 +49,7 @@ export const ASK_FAQ: readonly AskFaqEntry[] = [
     id: "ai-match",
     title: "How does AI Match work?",
     keywords: ["ai match", "match", "matching", "recommend", "recommendation", "for you", "profile", "personaliz"],
-    body: "Choose an opportunity type or sector in AI Match to see suggestions without signing in. Each match explains which preferences it meets. Sign in to use a saved profile. Eligible matches have verified access from Tanzania. Check the organizer’s requirements for your circumstances.",
+    body: "Guests get two free turns shared between Ask AI and AI Match. Choose a type or sector to find matches. Reopening your results is free. Sign in for more turns or to use a saved profile. Eligible matches have verified access from Tanzania. Check the organizer’s requirements for your circumstances.",
     routes: ["/for-you", "/profile"],
   },
   {

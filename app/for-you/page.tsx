@@ -7,6 +7,8 @@ import { UiIcon } from "@/components/ui-icon";
 import { getForYouData } from "@/lib/data/for-you";
 import { getPublicBrowseData, parseOpportunityCategory } from "@/lib/data/opportunities";
 import { listLiveCategories } from "@/lib/data/categories";
+import { canReadGuestMatch, matchReceipt, remainingGuestUses } from "@/lib/data/guest-trial";
+import { findGuestMatches } from "@/lib/data/guest-match-action";
 import { listSavedOpportunityIds } from "@/lib/data/saved-opportunities";
 import { getAuthenticatedUser } from "@/lib/data/supabase-auth";
 import { opportunityHref } from "@/lib/opportunity-presentation";
@@ -130,6 +132,8 @@ function MatchList({
 }
 
 interface MatchParams {
+  trial?: string;
+  trialError?: string;
   category?: string;
   sector?: string;
   page?: string;
@@ -138,8 +142,14 @@ interface MatchParams {
 async function GuestMatches({ params, page }: { params: MatchParams; page: number }) {
   const category = parseOpportunityCategory(params.category);
   const sector = parseSector(params.sector);
-  const [browse, categories] = await Promise.all([getPublicBrowseData({}), listLiveCategories()]);
-  const verified = browse.opportunities.filter(hasVerifiedTanzanianAccess);
+  const [authorized, remaining, categories] = await Promise.all([
+    canReadGuestMatch(params.trial, matchReceipt(category, sector)).catch(() => false),
+    remainingGuestUses().catch(() => null),
+    listLiveCategories(),
+  ]);
+  const verified = authorized
+    ? (await getPublicBrowseData({})).opportunities.filter(hasVerifiedTanzanianAccess)
+    : [];
   const entries = category || sector
     ? rankForYou(verified, buildMatchingInput({
         ...EMPTY_TALENT_PROFILE,
@@ -151,6 +161,7 @@ async function GuestMatches({ params, page }: { params: MatchParams; page: numbe
   const query = new URLSearchParams();
   if (category) query.set("category", category);
   if (sector) query.set("sector", sector);
+  if (authorized && params.trial) query.set("trial", params.trial);
   if (page > 1) query.set("page", String(page));
   const returnHref = query.size ? `/for-you?${query}` : "/for-you";
   query.set("page", String(page + 1));
@@ -162,27 +173,40 @@ async function GuestMatches({ params, page }: { params: MatchParams; page: numbe
       <p className="mt-2 max-w-2xl text-[var(--muted)]">
         Choose an opportunity type or sector to find matches. Listings that match both appear first.
       </p>
-      <form action="/for-you" method="get" className="mt-5 flex flex-wrap items-end gap-4">
-        <label className="text-sm font-semibold">Opportunity type
-          <select name="category" defaultValue={category ?? ""} className={selectClass}>
-            <option value="">Any type</option>
-            {categories.map(({ slug, label }) => <option key={slug} value={slug}>{label}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-semibold">Sector
-          <select name="sector" defaultValue={sector ?? ""} className={selectClass}>
-            <option value="">Any sector</option>
-            {SECTORS.map((value) => <option key={value} value={value}>{SECTOR_LABELS[value]}</option>)}
-          </select>
-        </label>
-        <button className="button-primary" type="submit">Find matches</button>
-      </form>
-      <h2 className="mt-8 text-xl font-semibold">{category || sector ? "Your matches" : "Opportunities to explore"}</h2>
-      <p role="status" className="mt-1 text-sm text-[var(--muted)]">
-        {entries.length ? `Showing ${visible.length} of ${entries.length} with verified access from Tanzania. Check each organizer’s requirements.` : "No verified listings match these preferences. Try another type or sector."}
-      </p>
-      <MatchList entries={visible} now={new Date()} returnHref={returnHref} />
-      {visible.length < entries.length && <Link href={`/for-you?${query}#match-${entries[visible.length].opportunity.slug}`} className="button-secondary mt-5">Show more matches</Link>}
+      {remaining === 0 ? (
+        <p className="mt-4">You’ve used both free turns. <Link className="underline" href="/login?next=%2Ffor-you">Sign in for more matches</Link>.</p>
+      ) : (
+        <form action={findGuestMatches} className="mt-5 flex flex-wrap items-end gap-4">
+          <p className="w-full text-sm" role="status">
+            {params.trialError === "cookies" ? "Allow site cookies and try again." :
+              params.trialError || remaining === null ? "Guest matching is temporarily unavailable. Try again shortly." :
+              `${remaining} free ${remaining === 1 ? "turn" : "turns"} left across Ask AI and AI Match.`}
+          </p>
+          <label className="text-sm font-semibold">Opportunity type
+            <select name="category" defaultValue={category ?? ""} className={selectClass}>
+              <option value="">Any type</option>
+              {categories.map(({ slug, label }) => <option key={slug} value={slug}>{label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Sector
+            <select name="sector" defaultValue={sector ?? ""} className={selectClass}>
+              <option value="">Any sector</option>
+              {SECTORS.map((value) => <option key={value} value={value}>{SECTOR_LABELS[value]}</option>)}
+            </select>
+          </label>
+          <button className="button-primary" type="submit">Find matches</button>
+        </form>
+      )}
+      {authorized && (
+        <>
+          <h2 className="mt-8 text-xl font-semibold">{category || sector ? "Your matches" : "Opportunities to explore"}</h2>
+          <p role="status" className="mt-1 text-sm text-[var(--muted)]">
+            {entries.length ? `Showing ${visible.length} of ${entries.length} with verified access from Tanzania. Check each organizer’s requirements.` : "No verified listings match these preferences. Try another type or sector."}
+          </p>
+          <MatchList entries={visible} now={new Date()} returnHref={returnHref} />
+          {visible.length < entries.length && <Link href={`/for-you?${query}#match-${entries[visible.length].opportunity.slug}`} className="button-secondary mt-5">Show more matches</Link>}
+        </>
+      )}
       <div className="mt-6 flex flex-wrap gap-4">
         <Link href="/#opportunities" className="button-secondary">Explore all opportunities</Link>
         <Link href="/profile" className="button-secondary">Sign in to save a matching profile</Link>

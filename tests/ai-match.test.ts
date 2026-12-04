@@ -10,6 +10,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hasVerifiedTanzanianAccess } from "../lib/opportunity-trust";
+import { matchReceipt } from "../lib/data/guest-trial";
+import { validGuestId } from "../lib/guest-trial-cookie";
+import { sanitizeBrowseReturnHref } from "../lib/opportunity-presentation";
 import { buildSanitizedOpportunityIntelligenceInput } from "../lib/opportunity-intelligence/contract";
 import {
   buildMatchingInput,
@@ -29,6 +32,16 @@ function test(name: string, run: () => void) {
   passed += 1;
   console.log(`PASS ${name}`);
 }
+
+test("reopening a guest match preserves the turn and binds both preferences", () => {
+  const url = "/for-you?category=internship&sector=technology&trial=2&page=2";
+  assert.equal(sanitizeBrowseReturnHref(url), url);
+  assert.equal(matchReceipt("internship", null), matchReceipt("internship", null));
+  assert.notEqual(matchReceipt("internship", null), matchReceipt(null, "internship"));
+  assert.notEqual(matchReceipt("internship", null), matchReceipt("internship", "technology"));
+  assert.equal(validGuestId(crypto.randomUUID()), true);
+  assert.equal(validGuestId("../another-browser"), false);
+});
 
 function opportunity(
   slug: string,

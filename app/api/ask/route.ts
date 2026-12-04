@@ -5,6 +5,7 @@ import { getPublicBrowseData } from "@/lib/data/opportunities";
 import { getAuthenticatedUser } from "@/lib/data/supabase-auth";
 import { checkOpportunityInsightRateLimit } from "@/lib/opportunity-intelligence/rate-limit";
 import { ASK_QUESTION_MAX_LENGTH } from "@/lib/ask/contract";
+import { refundGuestUse, reserveGuestUse } from "@/lib/data/guest-trial";
 
 // 4 KiB envelope: question (≤500) + bounded history (≤8 turns × 240 chars,
 // ≤1200 total) + bounded slugs. Per-field caps keep worst cases small;
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
   const fields =
     body && typeof body === "object" ? (body as { question?: unknown; history?: unknown; contextSlugs?: unknown }) : null;
   const question = typeof fields?.question === "string" ? fields.question : "";
-  if (question.trim().length === 0 || question.length > ASK_QUESTION_MAX_LENGTH + 100) {
+  if (question.trim().length < 4 || question.length > ASK_QUESTION_MAX_LENGTH) {
     return json({ error: "Ask a question between 4 and 500 characters." }, { status: 400 });
   }
   // Ephemeral multi-turn context: arrays only if present; the service
@@ -75,7 +76,24 @@ export async function POST(request: Request) {
     );
   }
 
-  const browse = await getPublicBrowseData({});
-  const answer = await answerAsk(question, browse.opportunities, { history, contextSlugs });
-  return json({ answer });
+  const trial = user ? null : await reserveGuestUse("ask").catch(() => ({ state: "unavailable" } as const));
+  if (trial?.state === "exhausted") {
+    return json({ signInRequired: true, remaining: 0 }, { status: 403 });
+  }
+  if (trial?.state === "missing-cookie") {
+    return json({ error: "Open Ask AI with site cookies enabled, then try again." }, { status: 400 });
+  }
+  if (trial?.state === "unavailable") {
+    return json({ error: "Guest questions are temporarily unavailable. Try again shortly." }, { status: 503 });
+  }
+  try {
+    const browse = await getPublicBrowseData({});
+    const answer = await answerAsk(question, browse.opportunities, { history, contextSlugs });
+    return json({ answer, remaining: trial?.remaining ?? null });
+  } catch {
+    if (trial) await refundGuestUse(trial.pathname).catch(() => {
+      console.error("[guest-trial] Could not restore a turn after an unsuccessful answer.");
+    });
+    return json({ error: "No answer was returned. Please try again." }, { status: 503 });
+  }
 }

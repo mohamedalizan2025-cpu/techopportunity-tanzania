@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { GUEST_COOKIE, TRIAL_DAYS, validGuestId } from "@/lib/guest-trial-cookie";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -36,6 +37,13 @@ export async function proxy(request: NextRequest) {
     console.error("[proxy] session refresh failed; continuing anonymously.", error instanceof Error ? error.message : error);
   }
 
+  if (request.method === "GET" && ["/ask", "/for-you"].includes(request.nextUrl.pathname)
+    && !validGuestId(request.cookies.get(GUEST_COOKIE)?.value)) {
+    response.cookies.set(GUEST_COOKIE, crypto.randomUUID(), {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:",
+      path: "/", maxAge: TRIAL_DAYS * 86400,
+    });
+  }
   return response;
 }
 

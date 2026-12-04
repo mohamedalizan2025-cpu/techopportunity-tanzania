@@ -16,15 +16,16 @@ function canonicalRedirect(path: string): NextResponse {
   return NextResponse.redirect(new URL(path, origin));
 }
 
-function confirmationFailure(nextPath: string): NextResponse {
+function confirmationFailure(nextPath: string, google: boolean): NextResponse {
   return canonicalRedirect(
-    `/login?authError=confirmation&next=${encodeURIComponent(nextPath)}`
+    `/login?authError=${google ? "google" : "confirmation"}&next=${encodeURIComponent(nextPath)}`
   );
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const params = request.nextUrl.searchParams;
   const type = params.get("type");
+  const google = params.get("provider") === "google";
   const isRecovery = type === "recovery";
   // A recovery link must always land on the reset page: the caller-supplied
   // `next` value is ignored for `type=recovery` so a recovery email can
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (!code && !tokenHash) {
     if (isRecovery) return canonicalRedirect(RECOVERY_DESTINATION);
-    return confirmationFailure(nextPath);
+    return confirmationFailure(nextPath, google);
   }
 
   try {
@@ -61,5 +62,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   } catch {}
 
   if (isRecovery) return canonicalRedirect(RECOVERY_DESTINATION);
-  return confirmationFailure(nextPath);
+  return confirmationFailure(nextPath, google);
 }
